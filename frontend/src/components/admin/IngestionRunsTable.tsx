@@ -1,0 +1,105 @@
+import type { IngestionRunRecord, IngestionStatus } from "../../types/api";
+import { formatDurationMs, formatIstDateTime } from "../../lib/format";
+import { EmptyStateCard } from "../common/StateCard";
+
+interface IngestionRunsTableProps {
+  runs: IngestionRunRecord[];
+  checkedAtUtc: string;
+}
+
+const STATUS_STYLES: Record<IngestionStatus, string> = {
+  ok: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  partial: "border-amber-300 bg-amber-50 text-amber-900",
+  failed: "border-rose-300 bg-rose-50 text-rose-800",
+};
+
+export function IngestionRunsTable({
+  runs,
+  checkedAtUtc,
+}: IngestionRunsTableProps) {
+  return (
+    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">
+            Recent Ingestion Runs ({runs.length})
+          </h2>
+          <p className="text-xs text-slate-600">
+            Central scheduled Lambda ingestion logs from OpenAQ v3 and
+            Open-Meteo CAMS.
+          </p>
+        </div>
+        <span className="text-xs text-slate-500 tabular-nums">
+          Checked: {formatIstDateTime(checkedAtUtc)}
+        </span>
+      </div>
+
+      {runs.length === 0 ? (
+        <EmptyStateCard
+          title="No ingestion runs logged yet"
+          description="The backend responded cleanly, and zero ingestion run records are stored in the active repository."
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+            <thead className="bg-slate-50 font-semibold uppercase tracking-wide text-slate-600">
+              <tr>
+                <th className="px-3 py-2.5">Provider / Run</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5">Started (IST)</th>
+                <th className="px-3 py-2.5">Polled</th>
+                <th className="px-3 py-2.5">Written</th>
+                <th className="px-3 py-2.5">Dupes</th>
+                <th className="px-3 py-2.5">HTTP Errs</th>
+                <th className="px-3 py-2.5">Duration</th>
+                <th className="px-3 py-2.5">Error Summary</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-700 tabular-nums">
+              {runs.map((run) => (
+                <tr key={run.runId}>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <p className="font-semibold text-slate-900">
+                      {run.provider}
+                    </p>
+                    <p className="font-mono text-[10px] text-slate-500">
+                      {run.runId}
+                    </p>
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase ${STATUS_STYLES[run.status]}`}
+                    >
+                      {run.status}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {formatIstDateTime(run.startedAtUtc)}
+                  </td>
+                  <td className="px-3 py-2">{run.stationsPolled}</td>
+                  <td className="px-3 py-2 font-semibold text-slate-900">
+                    {run.recordsWritten}
+                  </td>
+                  <td className="px-3 py-2">{run.duplicatesSkipped}</td>
+                  <td
+                    className={`px-3 py-2 ${run.httpErrors > 0 ? "font-semibold text-rose-700" : ""}`}
+                  >
+                    {run.httpErrors}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {formatDurationMs(run.durationMs)}
+                  </td>
+                  <td className="max-w-xs px-3 py-2 text-[11px] text-rose-700">
+                    {run.errorSummary || (
+                      <span className="text-slate-400">None</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
