@@ -1,7 +1,7 @@
 """README edge-case matrix, numbered as in section 12.
 
 Case 8 (duplicate writes) and the ingestion half of case 7 (run logged as
-partial or failed) belong to ``backend/ingestor`` and are not covered here.
+partial or failed) are covered in ``test_ingestor_edge_cases.py``.
 """
 
 from __future__ import annotations
