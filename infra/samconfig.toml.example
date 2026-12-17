@@ -1,5 +1,6 @@
 # Copy to infra/samconfig.toml (or repo-root samconfig.toml) and adjust if needed.
 # Never commit real samconfig.toml or AWS credentials.
+# Keep region ONLY under [default.deploy.parameters] to avoid duplicate TOML keys.
 
 version = 0.1
 
@@ -18,4 +19,6 @@ s3_prefix = "clear-air-window"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
 disable_rollback = false
+# For Amplify CORS update (Gate M2-4), pass comma-separated origins without spaces:
+# AllowedOrigins=\"http://localhost:5173,https://<branch>.<app-id>.amplifyapp.com\"
 parameter_overrides = "AllowedOrigins=\"http://localhost:5173\" IngestScheduleExpression=\"rate(30 minutes)\" TableName=\"ClearAirTable\" OpenAqApiKeyParamName=\"/clear-air/openaq-api-key\" AdminApiKeyParamName=\"/clear-air/admin-api-key\""
