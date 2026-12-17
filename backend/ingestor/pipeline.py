@@ -1,15 +1,15 @@
-import json
+"""Normalize and ingest real OpenAQ observations and Open-Meteo forecasts."""
+
+from __future__ import annotations
+
 import math
-from datetime import UTC, datetime
+from datetime import timedelta
 
+from backend.adapters.dynamodb_repo import POLLUTANTS, iso_utc, parse_utc, utc_now
 from backend.adapters.open_meteo_client import get_air_quality_forecast
-from backend.adapters.openaq_client import (
-    get_latest_measurements,
-    get_nearby_stations,
-    get_station_sensors,
-)
-
-POLLUTANTS = {"pm25", "pm10", "no2", "so2", "co", "o3"}
+from backend.adapters.openaq_client import get_latest_measurements, get_station_sensors
+from backend.core.distance import haversine_km, validate_coordinates
+from backend.core.freshness import age_minutes, freshness_tier
 
 FORECAST_MAPPING = {
     "pm2_5": "pm25",
@@ -17,24 +17,26 @@ FORECAST_MAPPING = {
     "nitrogen_dioxide": "no2",
     "sulphur_dioxide": "so2",
     "carbon_monoxide": "co",
-    "ozone": "o3"
+    "ozone": "o3",
 }
+SENSOR_CACHE_HOURS = 24
+MAX_STATIONS_PER_GROUND = 4
 
 
-def utc_now():
-    return datetime.now(UTC)
+def _unit_factor(unit):
+    if not isinstance(unit, str):
+        return None
+    unit = unit.strip().lower().replace("μ", "u").replace("µ", "u").replace("³", "3")
+    if unit == "ug/m3":
+        return 1
+    if unit == "mg/m3":
+        return 1000
+    # Mixing ratios (ppm/ppb) cannot be safely converted without more information.
+    return None
 
 
 def normalize_unit(unit):
-    if not unit:
-        return None
-
-    unit = unit.replace("μ", "µ")
-
-    if unit in {"µg/m³", "ug/m3"}:
-        return "µg/m³"
-
-    return None
+    return "ug/m3" if _unit_factor(unit) is not None else None
 
 
 def valid_value(value):
@@ -46,179 +48,205 @@ def valid_value(value):
     )
 
 
-def get_freshness(observed_at):
-    observed_time = datetime.fromisoformat(observed_at)
-
-    age = (
-        utc_now() - observed_time
-    ).total_seconds() / 60
-
-    if age < 0:
-        status = "INVALID"
-    elif age <= 60:
-        status = "FRESH"
-    elif age <= 360:
-        status = "STALE"
-    else:
-        status = "EXPIRED"
-
-    return round(age, 2), status
+def get_freshness(observed_at, now=None):
+    try:
+        age = age_minutes(parse_utc(observed_at), now or utc_now())
+    except (ValueError, TypeError, AttributeError):
+        age = None
+    return (round(age, 2) if age is not None else None, freshness_tier(age).value)
 
 
-def normalize_station(station):
-    location_id = station["id"]
+def _reading(value, unit):
+    factor = _unit_factor(unit)
+    if factor is None or not valid_value(value):
+        return None
+    converted = value * factor
+    return converted if valid_value(converted) else None
 
-    sensors = get_station_sensors(location_id)
-    measurements = get_latest_measurements(location_id)
 
-    sensor_map = {
-        sensor["id"]: sensor.get("parameter", {})
+def sensor_map(sensors):
+    return {
+        str(sensor["id"]): {
+            "name": sensor.get("parameter", {}).get("name"),
+            "units": sensor.get("parameter", {}).get("units"),
+        }
         for sensor in sensors
+        if "id" in sensor and isinstance(sensor.get("parameter"), dict)
     }
 
-    records = []
 
+def station_metadata(station, cached=None):
+    coordinates = station.get("coordinates") or {}
+    lat = float(coordinates["latitude"])
+    lon = float(coordinates["longitude"])
+    validate_coordinates(lat, lon)
+    owner = station.get("owner")
+    name = (
+        owner.get("name")
+        if isinstance(owner, dict)
+        else owner
+        if isinstance(owner, str)
+        else None
+    )
+    monitor = station.get("isMonitor") is True
+    return {
+        "stationId": str(station["id"]),
+        "name": station.get("name"),
+        "lat": lat,
+        "lon": lon,
+        "provider": "openaq",
+        "owner": name,
+        "isMonitor": monitor,
+        "isMobile": station.get("isMobile") is True,
+        "isVerified": station.get("isVerified") is True or monitor,
+        "timezone": station.get("timezone"),
+        "sensorMap": (cached or {}).get("sensorMap", {}),
+        "sensorMapUpdatedAtUtc": (cached or {}).get("sensorMapUpdatedAtUtc"),
+        "updatedAtUtc": iso_utc(utc_now()),
+    }
+
+
+def _cache_current(meta, now):
+    stamp = meta.get("sensorMapUpdatedAtUtc")
+    return bool(
+        meta.get("sensorMap")
+        and stamp
+        and timedelta(0) <= now - parse_utc(stamp) < timedelta(hours=SENSOR_CACHE_HOURS)
+    )
+
+
+def cached_station_metadata(repo, station, call=get_station_sensors):
+    """Reuse META sensorMap; fetch sensor details only when missing/expired."""
+    station_id = str(station["id"])
+    cached = repo.station_meta(station_id)
+    meta = station_metadata(station, cached)
+    now = utc_now()
+    if not _cache_current(meta, now):
+        inline = sensor_map(station.get("sensors") or [])
+        meta["sensorMap"] = inline or sensor_map(call(station["id"]))
+        meta["sensorMapUpdatedAtUtc"] = iso_utc(now)
+    repo.save_station_meta(station_id, meta)
+    return meta
+
+
+def normalize_station(station, sensors=None, measurements=None, now=None):
+    """Group only measurements with identical observation timestamps.
+
+    Never combine pollutants sampled at different times into a single reading.
+    """
+    now = now or utc_now()
+    meta = station if "stationId" in station else station_metadata(station)
+    if sensors is None:
+        sensors = meta.get("sensorMap") or sensor_map(
+            get_station_sensors(meta["stationId"])
+        )
+    if measurements is None:
+        measurements = get_latest_measurements(meta["stationId"])
+    groups = {}
     for measurement in measurements:
-        sensor_id = measurement["sensorsId"]
-        parameter = sensor_map.get(sensor_id, {})
-
+        parameter = sensors.get(str(measurement.get("sensorsId")), {})
         pollutant = parameter.get("name")
-        unit = normalize_unit(parameter.get("units"))
-        value = measurement.get("value")
-
         if pollutant not in POLLUTANTS:
             continue
-
-        if unit is None or not valid_value(value):
+        value = _reading(measurement.get("value"), parameter.get("units"))
+        if value is None:
             continue
-
-        observed_at = measurement.get(
-            "datetime", {}
-        ).get("utc")
-
-        if not observed_at:
+        timestamp = (measurement.get("datetime") or {}).get("utc")
+        try:
+            observed = parse_utc(timestamp)
+        except (ValueError, TypeError, AttributeError):
             continue
+        age, tier = get_freshness(observed, now)
+        if age is None or observed <= now - timedelta(days=30):
+            continue
+        key = iso_utc(observed)
+        record = groups.setdefault(
+            key,
+            {
+                "stationId": meta["stationId"],
+                "stationName": meta.get("name"),
+                "provider": "openaq",
+                "owner": meta.get("owner"),
+                "isMonitor": meta.get("isMonitor", False),
+                "isMobile": meta.get("isMobile", False),
+                "sourceType": "ground_station",
+                "units": "ug/m3",
+                "observedAtUtc": key,
+                "ingestedAtUtc": iso_utc(now),
+                "ageMins": age,
+                "freshnessTier": tier,
+                "anomalyFlags": [],
+                **dict.fromkeys(POLLUTANTS),
+            },
+        )
+        # A conflicting duplicate is not silently averaged. Keep one reading and flag it.
+        if record[pollutant] is not None and record[pollutant] != value:
+            record[pollutant] = None
+            flag = f"CONFLICTING_{pollutant.upper()}"
+            if flag not in record["anomalyFlags"]:
+                record["anomalyFlags"].append(flag)
+        elif f"CONFLICTING_{pollutant.upper()}" not in record["anomalyFlags"]:
+            record[pollutant] = value
+    return [
+        record
+        for record in groups.values()
+        if any(record[p] is not None for p in POLLUTANTS)
+    ]
 
-        age, freshness = get_freshness(observed_at)
 
-        coordinates = station.get("coordinates") or {}
-
-        record = {
-            "stationId": str(location_id),
-            "stationName": station.get("name"),
-            "sensorId": sensor_id,
-            "latitude": coordinates.get("latitude"),
-            "longitude": coordinates.get("longitude"),
-            "pollutant": pollutant,
-            "value": value,
-            "unit": unit,
-            "observedAtUtc": observed_at,
-            "ingestedAtUtc": utc_now().isoformat(),
-            "ageMinutes": age,
-            "freshness": freshness,
-            "source": "openaq",
-            "sourceType": "station_observation"
-        }
-
-        records.append(record)
-
-    return records
-
-
-def normalize_forecast(latitude, longitude):
-    data = get_air_quality_forecast(
-        latitude, longitude
-    )
-
+def normalize_forecast(latitude, longitude, data=None, now=None):
+    now = now or utc_now()
+    if data is None:
+        data = get_air_quality_forecast(latitude, longitude)
+    if data.get("utc_offset_seconds", 0) != 0:
+        raise ValueError("Expected UTC forecast times.")
     hourly = data["hourly"]
     units = data.get("hourly_units", {})
+    first_hour = now.replace(minute=0, second=0, microsecond=0)
     records = []
-
     for index, target_time in enumerate(hourly["time"]):
-        target = datetime.fromisoformat(target_time)
-
-        if target.tzinfo is None:
-            target = target.replace(tzinfo=UTC)
-
-        if target < utc_now():
+        target = parse_utc(target_time)
+        if target < first_hour or target >= first_hour + timedelta(hours=49):
             continue
-
         record = {
-            "latitude": latitude,
-            "longitude": longitude,
-            "targetHourUtc": target.isoformat(),
-            "ingestedAtUtc": utc_now().isoformat(),
-            "source": "open_meteo",
+            "targetHourUtc": iso_utc(target),
+            "ingestedAtUtc": iso_utc(now),
+            "provider": "open_meteo",
             "sourceType": "model_forecast",
-            "unit": "µg/m³"
+            "units": "ug/m3",
+            "modelName": "CAMS_GLOBAL",
+            "modelResKm": 45,
+            "modelRunUtc": None,
         }
-
         for original, normalized in FORECAST_MAPPING.items():
-            values = hourly.get(original, [])
-            value = values[index] if index < len(values) else None
-
-            if (
-                valid_value(value)
-                and normalize_unit(units.get(original))
-            ):
-                record[normalized] = value
-            else:
-                record[normalized] = None
-
-        records.append(record)
-
+            values = hourly.get(original) or []
+            record[normalized] = _reading(
+                values[index] if index < len(values) else None, units.get(original)
+            )
+        if any(record[p] is not None for p in POLLUTANTS):
+            records.append(record)
     return records
 
 
-if __name__ == "__main__":
-    latitude = 13.0827
-    longitude = 80.2707
-
-    stations = get_nearby_stations(
-        latitude, longitude
-    )
-
-    observations = []
-
+def nearby_candidates(ground, stations):
+    candidates = []
+    seen = set()
     for station in stations:
-        records = normalize_station(station)
-        observations.extend(records)
-
-        print(
-            station["name"],
-            "-",
-            len(records),
-            "normalized observations"
+        try:
+            meta = station_metadata(station)
+            if meta["isMobile"] or meta["stationId"] in seen:
+                continue
+            distance = haversine_km(ground.lat, ground.lon, meta["lat"], meta["lon"])
+        except (ValueError, KeyError, TypeError, OverflowError):
+            continue
+        if distance <= ground.maxRadiusKm:
+            seen.add(meta["stationId"])
+            candidates.append((distance, station))
+    candidates.sort(
+        key=lambda item: (
+            item[1].get("isMonitor") is not True,
+            item[0],
+            str(item[1]["id"]),
         )
-
-    forecasts = normalize_forecast(
-        latitude, longitude
     )
-
-    print("\nData normalization successful!")
-    print("Total observations:", len(observations))
-    print("Future forecast hours:", len(forecasts))
-
-    for status in ["FRESH", "STALE", "EXPIRED", "INVALID"]:
-        count = sum(
-            record["freshness"] == status
-            for record in observations
-        )
-
-        print(status, ":", count)
-
-    if observations:
-        print("\nSample normalized observation:")
-        print(json.dumps(
-            observations[0],
-            indent=4,
-            ensure_ascii=False
-        ))
-
-    if forecasts:
-        print("\nSample normalized forecast:")
-        print(json.dumps(
-            forecasts[0],
-            indent=4,
-            ensure_ascii=False
-        ))
+    return candidates[:MAX_STATIONS_PER_GROUND]
