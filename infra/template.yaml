@@ -12,7 +12,7 @@ Parameters:
     Description: Explicit HTTPS/localhost origins permitted for HTTP API and FastAPI CORS (never '*').
   IngestScheduleExpression:
     Type: String
-    Default: "rate(30 minutes)"
+    Default: "rate(5 minutes)"
     MinLength: 6
     Description: EventBridge Scheduler expression for background air-quality ingestion.
   OpenAqApiKeyParamName:

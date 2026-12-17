@@ -9,7 +9,7 @@ Built for **Winter Hacks 2026** (Event 03 of the Bharat Builds Tour by WeMakeDev
 | **Event** | Winter Hacks 2026 — Dec 17 (8:00 AM IST) to Dec 20 (midnight IST) |
 | **Repository** | https://github.com/vangimallaroopeswarasaireddy/clear-air-window |
 | **Live Web App** | `[To be filled after AWS Amplify Hosting deployment]` |
-| **API Base URL** | `[To be filled after AWS SAM deployment — e.g. https://<api-id>.execute-api.ap-southeast-2.amazonaws.com/v1]` |
+| **API Base URL** | `https://8drgul00oh.execute-api.ap-southeast-2.amazonaws.com` *(base URL without trailing `/v1`; `frontend/src/lib/api.ts` appends `/v1/...`)* |
 | **Demo Video (< 3 min)** | `[To be filled after YouTube upload — public or unlisted]` |
 | **AWS Region** | `ap-southeast-2` (Asia Pacific — Sydney) |
 | **Pilot Metro** | **Chennai & Delhi-NCR (Both)** |
@@ -98,7 +98,7 @@ flowchart TB
         AMP["AWS Amplify Hosting<br/>(React + TS + Vite SPA)"]
         APIGW["Amazon API Gateway<br/>(HTTP API · CORS · Stage Throttle)"]
         API["AWS Lambda — ApiFunction<br/>(Python 3.12 · FastAPI + Mangum)"]
-        EBS["Amazon EventBridge Scheduler<br/>(ScheduleV2 · rate 15–30 min)"]
+        EBS["Amazon EventBridge Scheduler<br/>(ScheduleV2 · rate 5–30 min)"]
         ING["AWS Lambda — IngestorFunction<br/>(Python 3.12 · Ingestion Pipeline)"]
         DDB[("Amazon DynamoDB<br/>ClearAirTable · Single-Table")]
         SSM["SSM Parameter Store<br/>(Standard · SecureString)"]
@@ -132,7 +132,7 @@ flowchart TB
 | :--- | :--- | :--- |
 | **AWS Lambda** | Two `python3.12` functions (`ApiFunction`, `IngestorFunction`) | Free tier: `1 million` requests/mo + `400,000 GB-seconds`/mo (`$0.20/M` requests, `$0.00001667/GB-s` after) |
 | **Amazon DynamoDB** | `ClearAirTable`, Standard class, Provisioned `5 RCU / 5 WCU`, TTL on `ttl` | Permanent free tier (per Region, per payer account): `25 WCUs`, `25 RCUs`, `25 GB` storage |
-| **Amazon EventBridge Scheduler** | `ScheduleV2` (`rate(30 minutes)` dev, `rate(15 minutes)` demo) | Free tier: `14 million` invocations/mo at no cost |
+| **Amazon EventBridge Scheduler** | `ScheduleV2` (`rate(5 minutes)` 4-ground cycle, `rate(30 minutes)` dev) | Free tier: `14 million` invocations/mo at no cost |
 | **Amazon API Gateway (HTTP API)** | CORS limited to Amplify + localhost; stage throttle `10 req/s`, burst `20` | `$1.00/M` requests for first 300M/mo (`$0.90/M` above) — chosen over REST API (`$3.50/M` for first 333M/mo; caching adds from `$0.02/hr` for `0.5 GB`) |
 | **AWS Amplify** | GitHub-connected SPA hosting for `frontend/` | Basic plan `$0/mo`: up to `25` apps (`2` environments each), `5 vCPU-hrs` compute, `400 GB-hrs` memory, `100 GB` data transfer, `1M` CDN requests; pauses resources when exhausted |
 | **Amazon CloudWatch Logs** | Structured JSON logs, `RetentionInDays: 7` | Free tier: `5 GB` data (ingestion, archive storage, and Logs Insights scanned data), `1,800` min Live Tail/mo, `10` custom/detailed metrics |
@@ -410,7 +410,7 @@ python -m ruff check backend tests
 python -m pytest -v
 
 :: Smoke-test live OpenAQ v3 + Open-Meteo (set OPENAQ_API_KEY in shell env)
-python backend\scripts\smoke_openaq.py
+python -m backend.scripts.smoke_openaq
 
 :: Verify / export OpenAPI 3.1 contract
 python backend\scripts\export_openapi.py --check
@@ -491,7 +491,7 @@ sam deploy --guided --region ap-southeast-2
 ```
 
 Record the output API Gateway URL, then:
-1. Preview and seed real cricket grounds across Chennai & Delhi-NCR (`set DYNAMODB_TABLE=ClearAirTable`, dry-run `.venv\Scripts\python.exe backend\ingestor\seed_grounds.py`, then `--apply`).
+1. Preview and seed real cricket grounds across Chennai & Delhi-NCR (`set DYNAMODB_TABLE=ClearAirTable`, dry-run `.venv\Scripts\python.exe -m backend.ingestor.seed_grounds`, then `--apply`; if authenticating `boto3` via `aws login`, install `botocore[crt]` or export temporary credentials via `aws configure export-credentials`).
 2. Manually invoke `IngestorFunction` from the AWS Lambda Console or CLI (`> 70s` apart due to the `LOCK#INGESTION` lease) to populate `ClearAirTable`.
 3. Confirm `ScheduleV2` (EventBridge Scheduler) is enabled so real observations accumulate automatically.
 

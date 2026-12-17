@@ -21,4 +21,4 @@ capabilities = "CAPABILITY_IAM"
 disable_rollback = false
 # For Amplify CORS update (Gate M2-4), pass comma-separated origins without spaces:
 # AllowedOrigins=\"http://localhost:5173,https://<branch>.<app-id>.amplifyapp.com\"
-parameter_overrides = "AllowedOrigins=\"http://localhost:5173\" IngestScheduleExpression=\"rate(30 minutes)\" TableName=\"ClearAirTable\" OpenAqApiKeyParamName=\"/clear-air/openaq-api-key\" AdminApiKeyParamName=\"/clear-air/admin-api-key\""
+parameter_overrides = "AllowedOrigins=\"http://localhost:5173\" IngestScheduleExpression=\"rate(5 minutes)\" TableName=\"ClearAirTable\" OpenAqApiKeyParamName=\"/clear-air/openaq-api-key\" AdminApiKeyParamName=\"/clear-air/admin-api-key\""
