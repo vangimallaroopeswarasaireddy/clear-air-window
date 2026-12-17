@@ -12,7 +12,7 @@ Built for **Winter Hacks 2026** (Event 03 of the Bharat Builds Tour by WeMakeDev
 | **API Base URL** | `[To be filled after AWS SAM deployment — e.g. https://<api-id>.execute-api.ap-southeast-2.amazonaws.com/v1]` |
 | **Demo Video (< 3 min)** | `[To be filled after YouTube upload — public or unlisted]` |
 | **AWS Region** | `ap-southeast-2` (Asia Pacific — Sydney) |
-| **Pilot Metro** | `[Confirm: Chennai / Delhi-NCR / Both]` |
+| **Pilot Metro** | **Chennai & Delhi-NCR (Both)** |
 
 ---
 
@@ -27,7 +27,7 @@ Built for **Winter Hacks 2026** (Event 03 of the Bharat Builds Tour by WeMakeDev
 7. [DynamoDB Single-Table Design](#7-dynamodb-single-table-design)
 8. [REST API Contract (`/v1`)](#8-rest-api-contract-v1)
 9. [Repository Structure](#9-repository-structure)
-10. [Local Development Setup (Windows PowerShell)](#10-local-development-setup-windows-powershell)
+10. [Local Development Setup (Windows Command Prompt & PowerShell)](#10-local-development-setup-windows-command-prompt--powershell)
 11. [AWS Deployment & Teardown](#11-aws-deployment--teardown)
 12. [Testing & 12 Edge-Case Matrix](#12-testing--12-edge-case-matrix)
 13. [Security, Privacy & Cost Guardrails](#13-security-privacy--cost-guardrails)
@@ -293,24 +293,22 @@ All errors follow `{ "error": { "code", "message", "requestId" } }`. Full OpenAP
 clear-air-window/
   AGENTS.md                 # Persistent engineering standards & security rules
   .gitignore
+  .samignore                # Packaging exclusions for AWS SAM
   .env.example              # Placeholder env vars (never real secrets)
+  pyproject.toml            # pytest pythonpath configuration
   README.md
   docs/
-    srs.md
-    architecture.md         # System, component, sequence & deployment diagrams
-    data-sources.md         # Verified providers, limits & attribution
-    dynamodb-design.md      # Keys, TTL, access patterns & sample items
-    openapi.yaml            # Auto-exported from FastAPI
-    testing-report.md       # All 12 edge-case results & observed outputs
+    data-sources.md         # Verified providers, limits & Day-1 observations
+    openapi.yaml            # Auto-exported from FastAPI (OpenAPI 3.1.0)
+    testing-report.md       # Offline & edge-case test results
     demo-script.md          # 2:35–2:45 script with AWS Console checkpoints
     ai-tools-used.md        # AI coding tools disclosure for Winter Hacks
-    PROJECT_PLAN.md
-    PROJECT_REPORT.md
+    # Planned / optional: srs.md, architecture.md, dynamodb-design.md, PROJECT_PLAN.md, PROJECT_REPORT.md
   backend/
     requirements.txt
     requirements-dev.txt
-    pyproject.toml          # pytest, ruff, mypy config
     core/                   # Pure Python — zero boto3 or HTTP imports
+      config.py
       models.py
       distance.py
       freshness.py
@@ -321,56 +319,71 @@ clear-air-window/
     adapters/
       openaq_client.py
       open_meteo_client.py
-      dynamodb_repo.py
-      inmemory_repo.py
+      dynamodb_repo.py      # Single-table DynamoDB repository
     api/
+      schemas.py            # Strict Pydantic v2 contracts
       main.py               # FastAPI routes, CORS, error envelope
-      deps.py               # DI & X-Admin-Key guard
+      deps.py               # DI, SSM loader, X-Admin-Key guard & InMemoryGroundStore
       handler.py            # Mangum Lambda entrypoint
     ingestor/
-      pipeline.py           # Poll -> validate -> normalize -> dedupe -> snapshot
+      pipeline.py           # Poll -> validate -> normalize -> cache sensorMap
       handler.py            # EventBridge Scheduler entrypoint
-      seed_grounds.py       # Seeds real pilot-metro cricket grounds
+      seed_grounds.py       # Seeds real Chennai & Delhi-NCR cricket grounds
     scripts/
       export_openapi.py
       smoke_openaq.py
   tests/
+    core_builders.py
+    ingestor_fakes.py
     test_distance.py
     test_freshness.py
     test_confidence.py
     test_recommendations.py
-    test_ingestor_pipeline.py
+    test_ingestor_edge_cases.py
     test_api_contract.py
     test_edge_cases.py
   frontend/
     .env.example            # VITE_API_BASE_URL=
+    public/_redirects       # Amplify SPA rewrite rule
     src/
       types/api.ts
       lib/api.ts
       lib/format.ts
+      hooks/
       components/
       pages/
   infra/
-    template.yaml           # AWS SAM template
+    IMPLEMENTATION_PLAN.md  # Gated deployment status & milestones
+    template.yaml           # AWS SAM template (ap-southeast-2)
     samconfig.toml.example
   .github/
     workflows/
-      ci.yml                # ruff + pytest + tsc --noEmit + vite build
+      ci.yml                # ruff + pytest + OpenAPI check + SAM lint/build + frontend build
 ```
 
 ---
 
-## 10. Local Development Setup (Windows PowerShell)
+## 10. Local Development Setup (Windows Command Prompt & PowerShell)
 
 ### Prerequisites
-- Git, **Python 3.12+**, **Node.js 20+**
+- Git, **Python 3.12+** (always invoke via `py -3.12` or inside `.venv` on Windows 11), **Node.js 20+**
 - Optional (for AWS deployment): **AWS CLI v2**, **AWS SAM CLI**
 - Free **OpenAQ API key** (see [OpenAQ Docs](https://docs.openaq.org/using-the-api/rate-limits))
 
 ### 1. Clone & Configure Environment
 
+**Command Prompt (`cmd.exe`):**
+
+```bat
+git clone https://github.com/vangimallaroopeswarasaireddy/clear-air-window.git
+cd clear-air-window
+copy .env.example .env
+```
+
+**PowerShell:**
+
 ```powershell
-git clone [https://github.com/vangimallaroopeswarasaireddy/clear-air-window.git](https://github.com/vangimallaroopeswarasaireddy/clear-air-window.git)
+git clone https://github.com/vangimallaroopeswarasaireddy/clear-air-window.git
 cd clear-air-window
 Copy-Item .env.example .env
 ```
@@ -385,31 +398,59 @@ ALLOWED_ORIGINS=http://localhost:5173
 
 ### 2. Backend Setup, Tests & Local API
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+**Command Prompt (`cmd.exe`):**
 
-# Lint & run unit / edge-case tests
-ruff check backend tests
+```bat
+py -3.12 -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install -r backend\requirements.txt -r backend\requirements-dev.txt
+
+:: Lint & run unit / edge-case / API contract tests
+python -m ruff check backend tests
 python -m pytest -v
 
-# Smoke-test live OpenAQ v3 + Open-Meteo (reads OPENAQ_API_KEY from env/.env)
-python backend/scripts/smoke_openaq.py
+:: Smoke-test live OpenAQ v3 + Open-Meteo (set OPENAQ_API_KEY in shell env)
+python backend\scripts\smoke_openaq.py
 
-# Export OpenAPI 3.1 contract
-python backend/scripts/export_openapi.py
+:: Verify / export OpenAPI 3.1 contract
+python backend\scripts\export_openapi.py --check
 
-# Start local API ([http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs))
+:: Start local API (http://127.0.0.1:8000/docs)
+uvicorn backend.api.main:app --reload
+```
+
+**PowerShell:**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+python -m ruff check backend tests
+python -m pytest -v
 uvicorn backend.api.main:app --reload
 ```
 
 ### 3. Frontend Setup
 
+**Command Prompt (`cmd.exe`):**
+
+```bat
+cd frontend
+copy .env.example .env.local
+:: Set VITE_API_BASE_URL=http://127.0.0.1:8000
+npm install
+npm run typecheck
+npm run lint
+npm run build
+npm run dev
+```
+
+**PowerShell:**
+
 ```powershell
 cd frontend
 Copy-Item .env.example .env.local
-# Set VITE_API_BASE_URL=[http://127.0.0.1:8000](http://127.0.0.1:8000)
+# Set VITE_API_BASE_URL=http://127.0.0.1:8000
 npm install
 npm run typecheck
 npm run lint
@@ -443,15 +484,15 @@ aws ssm put-parameter `
 
 ### 2. Validate, Build & Deploy with AWS SAM
 
-```powershell
-sam validate --lint -t infra/template.yaml
-sam build -t infra/template.yaml
+```bat
+sam validate --lint -t infra\template.yaml --region ap-southeast-2
+sam build -t infra\template.yaml
 sam deploy --guided --region ap-southeast-2
 ```
 
 Record the output API Gateway URL, then:
-1. Seed real cricket grounds (`python backend/ingestor/seed_grounds.py`).
-2. Manually invoke `IngestorFunction` once from the AWS Lambda Console or CLI to populate `ClearAirTable`.
+1. Preview and seed real cricket grounds across Chennai & Delhi-NCR (`set DYNAMODB_TABLE=ClearAirTable`, dry-run `.venv\Scripts\python.exe backend\ingestor\seed_grounds.py`, then `--apply`).
+2. Manually invoke `IngestorFunction` from the AWS Lambda Console or CLI (`> 70s` apart due to the `LOCK#INGESTION` lease) to populate `ClearAirTable`.
 3. Confirm `ScheduleV2` (EventBridge Scheduler) is enabled so real observations accumulate automatically.
 
 ### 3. Deploy Frontend on AWS Amplify Hosting
@@ -473,22 +514,22 @@ Remove the Amplify app and SSM parameters manually from the AWS Console once jud
 
 ## 12. Testing & 12 Edge-Case Matrix
 
-Run locally via `python -m pytest -v`. Full observed outputs belong in `docs/testing-report.md`.
+Run locally via `.venv\Scripts\python.exe -m pytest -v`. Full observed outputs belong in `docs/testing-report.md` (`114 passed` offline: `95` core/edge-case tests + `10` ingestor outage/duplicate tests + `9` API contract tests).
 
 | # | Edge Case | Expected Behavior | Status |
 | :--- | :--- | :--- | :--- |
-| 1 | Fresh nearby station (`0.8 km`, `15 min`, complete) | `100` (`HIGH`), `sourceType="ground_station"` | `[To be filled after pytest]` |
-| 2 | Fresh distant station (`18 km`, `15 min`) | `P=9.63`, `F=35.00`, distance disclosed | `[To be filled after pytest]` |
-| 3 | Old nearby station (`1.5 km`, `420 min`) | `F=0.00`, hard-capped `35` (`LOW`) | `[To be filled after pytest]` |
-| 4 | Old distant station (`18 km`, `300 min`) | `39` (`LOW`), cannot silently beat fresh high-confidence ground | `[To be filled after pytest]` |
-| 5 | Missing PM2.5 (PM10 only / both missing) | Reduced completeness; both missing capped `25` (`INSUFFICIENT`) | `[To be filled after pytest]` |
-| 6 | Missing `observedAtUtc` | `F=0.00`, capped `20` (`INSUFFICIENT`) | `[To be filled after pytest]` |
-| 7 | External API `5xx` / `429` / outage | Run logged `partial\|failed`; prior reading served with aging timestamp | `[To be filled after pytest]` |
-| 8 | Duplicate scheduled observations | `attribute_not_exists(SK)` skips duplicate; `duplicatesSkipped` incremented | `[To be filled after pytest]` |
-| 9 | Invalid coordinates (`lat=99`, `NaN`) | HTTP `422` validation error; zero DynamoDB writes | `[To be filled after pytest]` |
-| 10 | No station within `50 km` | Open-Meteo `45 km` grid fallback, capped `35` (`LOW`) | `[To be filled after pytest]` |
-| 11 | Conflicting fresh pair (`40` vs `110 µg/m³`) | `D_pen = -13.46`, disagreement flag visible | `[To be filled after pytest]` |
-| 12 | Different update frequencies (`15 min` vs `3 hr`) | Fresher station dominates weighted PM2.5; absolute age drives confidence | `[To be filled after pytest]` |
+| 1 | Fresh nearby station (`0.8 km`, `15 min`, complete) | `100` (`HIGH`), `sourceType="ground_station"` | Pass (offline unit & edge-case tests) |
+| 2 | Fresh distant station (`18 km`, `15 min`) | `P=9.63`, `F=35.00`, distance disclosed | Pass (offline unit & edge-case tests) |
+| 3 | Old nearby station (`1.5 km`, `420 min`) | `F=0.00`, hard-capped `35` (`LOW`) | Pass (offline unit & edge-case tests) |
+| 4 | Old distant station (`18 km`, `300 min`) | `39` (`LOW`), cannot silently beat fresh high-confidence ground | Pass (offline unit & edge-case tests) |
+| 5 | Missing PM2.5 (PM10 only / both missing) | Reduced completeness; both missing capped `25` (`INSUFFICIENT`) | Pass (offline unit & edge-case tests) |
+| 6 | Missing `observedAtUtc` | `F=0.00`, capped `20` (`INSUFFICIENT`) | Pass (offline unit & edge-case tests) |
+| 7 | External API `5xx` / `429` / outage | Run logged `partial\|failed`; prior reading served with aging timestamp | Pass (offline fake-table tests; live AWS pending) |
+| 8 | Duplicate scheduled observations | `attribute_not_exists(SK)` skips duplicate; `duplicatesSkipped` incremented | Pass (offline fake-table tests; live AWS pending) |
+| 9 | Invalid coordinates (`lat=99`, `NaN`) | HTTP `422` validation error; zero DynamoDB writes | Pass (core + API contract tests) |
+| 10 | No station within `50 km` | Open-Meteo `45 km` grid fallback, capped `35` (`LOW`) | Pass (offline unit & edge-case tests) |
+| 11 | Conflicting fresh pair (`40` vs `110 µg/m³`) | `D_pen = -13.46`, disagreement flag visible | Pass (offline unit & edge-case tests) |
+| 12 | Different update frequencies (`15 min` vs `3 hr`) | Fresher station dominates weighted PM2.5; absolute age drives confidence | Pass (offline unit & edge-case tests) |
 
 ---
 
