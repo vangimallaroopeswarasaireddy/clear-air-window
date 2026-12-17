@@ -1,0 +1,2435 @@
+openapi: 3.1.0
+info:
+  title: Clear Air Window API
+  description: Confidence-aware environmental intelligence API decoupling air-quality
+    concentration estimates (ug/m3) from monitoring evidence confidence (0-100).
+  version: 0.1.0
+paths:
+  /v1/health:
+    get:
+      tags:
+      - System
+      summary: Service liveness and storage health check
+      operationId: get_health_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/grounds:
+    get:
+      tags:
+      - Grounds
+      summary: List cricket grounds and latest snapshots
+      operationId: list_grounds_v1_grounds_get
+      parameters:
+      - name: city
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: City
+      - name: includeInactive
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Includeinactive
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundListResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+    post:
+      tags:
+      - Grounds
+      - Admin
+      summary: Create a cricket ground and bind nearby monitoring stations
+      operationId: create_ground_v1_grounds_post
+      security:
+      - APIKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroundCreateRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundMutationResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/grounds/{ground_id}:
+    put:
+      tags:
+      - Grounds
+      - Admin
+      summary: Update ground metadata or coordinates and re-bind station links
+      operationId: update_ground_v1_grounds__ground_id__put
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: ground_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          title: Ground Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroundUpdateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundMutationResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+    delete:
+      tags:
+      - Grounds
+      - Admin
+      summary: Soft-delete a cricket ground (active=false)
+      operationId: delete_ground_v1_grounds__ground_id__delete
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: ground_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          title: Ground Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundMutationResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/grounds/{ground_id}/stations:
+    get:
+      tags:
+      - Stations
+      summary: List nearby monitoring stations for a ground
+      operationId: get_ground_stations_v1_grounds__ground_id__stations_get
+      parameters:
+      - name: ground_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          title: Ground Id
+      - name: radiusKm
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 50.0
+          exclusiveMinimum: 0.0
+          default: 25.0
+          title: Radiuskm
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundStationsResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/grounds/{ground_id}/observations/latest:
+    get:
+      tags:
+      - Observations
+      summary: Get latest weighted ground-station reading or labeled model fallback
+      operationId: get_latest_observation_v1_grounds__ground_id__observations_latest_get
+      parameters:
+      - name: ground_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          title: Ground Id
+      - name: staleStationIds
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stalestationids
+      - name: ageOffsetMins
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10080
+          minimum: 0
+          default: 0
+          title: Ageoffsetmins
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LatestObservationResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/grounds/{ground_id}/observations/history:
+    get:
+      tags:
+      - Observations
+      summary: Get real ingested observation history (never synthetically backfilled)
+      operationId: get_observation_history_v1_grounds__ground_id__observations_history_get
+      parameters:
+      - name: ground_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          title: Ground Id
+      - name: hours
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 720
+          minimum: 1
+          default: 24
+          title: Hours
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationHistoryResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/grounds/{ground_id}/windows:
+    get:
+      tags:
+      - Forecasts
+      summary: Get hourly CAMS forecasts and ranked practice time slots
+      operationId: get_forecast_windows_v1_grounds__ground_id__windows_get
+      parameters:
+      - name: ground_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          title: Ground Id
+      - name: hours
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 120
+          minimum: 1
+          default: 48
+          title: Hours
+      - name: slotLengthHrs
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 6
+          minimum: 1
+          default: 2
+          title: Slotlengthhrs
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastWindowsResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/grounds/{ground_id}/confidence:
+    get:
+      tags:
+      - Confidence
+      summary: Get full confidence factor breakdown and active hard caps
+      operationId: get_confidence_detail_v1_grounds__ground_id__confidence_get
+      parameters:
+      - name: ground_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          title: Ground Id
+      - name: staleStationIds
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stalestationids
+      - name: ageOffsetMins
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10080
+          minimum: 0
+          default: 0
+          title: Ageoffsetmins
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfidenceDetailResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/compare:
+    get:
+      tags:
+      - Comparison
+      summary: Compare 2 to 4 grounds on decoupled concentration and confidence axes
+      operationId: compare_grounds_v1_compare_get
+      parameters:
+      - name: groundIds
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          title: Groundids
+      - name: staleStationIds
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stalestationids
+      - name: ageOffsetMins
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10080
+          minimum: 0
+          default: 0
+          title: Ageoffsetmins
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompareResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/recommendations:
+    get:
+      tags:
+      - Comparison
+      summary: Get structured recommendation verdict and missing-data disclosures
+      operationId: get_recommendations_v1_recommendations_get
+      parameters:
+      - name: groundIds
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          title: Groundids
+      - name: windowStartUtc
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Windowstartutc
+      - name: durationHrs
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 6
+          minimum: 1
+          default: 2
+          title: Durationhrs
+      - name: staleStationIds
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stalestationids
+      - name: ageOffsetMins
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10080
+          minimum: 0
+          default: 0
+          title: Ageoffsetmins
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+  /v1/admin/ingestion-status:
+    get:
+      tags:
+      - Admin
+      summary: Inspect recent ingestion run logs and upstream provider health
+      operationId: get_ingestion_status_v1_admin_ingestion_status_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminIngestionStatusResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+components:
+  schemas:
+    AdminIngestionStatusResponse:
+      properties:
+        runs:
+          items:
+            $ref: '#/components/schemas/IngestionRunRecord'
+          type: array
+          title: Runs
+        providers:
+          items:
+            $ref: '#/components/schemas/ProviderHealthSummary'
+          type: array
+          title: Providers
+        totalRunsReturned:
+          type: integer
+          minimum: 0.0
+          title: Totalrunsreturned
+        checkedAtUtc:
+          type: string
+          format: date-time
+          title: Checkedatutc
+      type: object
+      required:
+      - runs
+      - providers
+      - totalRunsReturned
+      - checkedAtUtc
+      title: AdminIngestionStatusResponse
+    CompareGroundEntry:
+      properties:
+        groundId:
+          type: string
+          title: Groundid
+        groundName:
+          type: string
+          title: Groundname
+        city:
+          type: string
+          title: City
+        estimatedPm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Estimatedpm25
+        units:
+          type: string
+          const: ug/m3
+          title: Units
+          default: ug/m3
+        confidenceScore:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Confidencescore
+        confidenceBand:
+          $ref: '#/components/schemas/ConfidenceBand'
+        freshnessTier:
+          $ref: '#/components/schemas/FreshnessTier'
+        sourceType:
+          $ref: '#/components/schemas/SourceType'
+        indicativeCpcbBand:
+          $ref: '#/components/schemas/IndicativeCpcbBand'
+        observedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Observedatutc
+        ingestedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ingestedatutc
+        lastReportedAgo:
+          type: string
+          title: Lastreportedago
+        reason:
+          type: string
+          title: Reason
+        breakdown:
+          $ref: '#/components/schemas/ConfidenceBreakdown'
+        disagreementFlag:
+          type: boolean
+          title: Disagreementflag
+        disclosures:
+          items:
+            type: string
+          type: array
+          title: Disclosures
+        contributors:
+          items:
+            $ref: '#/components/schemas/ContributorStation'
+          type: array
+          title: Contributors
+      type: object
+      required:
+      - groundId
+      - groundName
+      - city
+      - confidenceScore
+      - confidenceBand
+      - freshnessTier
+      - sourceType
+      - indicativeCpcbBand
+      - lastReportedAgo
+      - reason
+      - breakdown
+      - disagreementFlag
+      - disclosures
+      - contributors
+      title: CompareGroundEntry
+    CompareResponse:
+      properties:
+        grounds:
+          items:
+            $ref: '#/components/schemas/CompareGroundEntry'
+          type: array
+          title: Grounds
+        winnerGroundId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Winnergroundid
+        verdict:
+          $ref: '#/components/schemas/VerdictCode'
+        verdictLabel:
+          type: string
+          title: Verdictlabel
+        summaryReason:
+          type: string
+          title: Summaryreason
+        missingDataDisclosures:
+          items:
+            type: string
+          type: array
+          title: Missingdatadisclosures
+        cpcbNote:
+          type: string
+          title: Cpcbnote
+          default: Raw concentrations are reported in ug/m3 alongside observation
+            timestamps. India CPCB National AQI bands are never mixed with the US
+            EPA AQI scale.
+        simulation:
+          $ref: '#/components/schemas/SimulationState'
+        generatedAtUtc:
+          type: string
+          format: date-time
+          title: Generatedatutc
+      type: object
+      required:
+      - grounds
+      - verdict
+      - verdictLabel
+      - summaryReason
+      - missingDataDisclosures
+      - simulation
+      - generatedAtUtc
+      title: CompareResponse
+    ConfidenceBand:
+      type: string
+      enum:
+      - HIGH
+      - MEDIUM
+      - LOW
+      - INSUFFICIENT
+      title: ConfidenceBand
+    ConfidenceBreakdown:
+      properties:
+        proximity:
+          type: number
+          maximum: 35.0
+          minimum: 0.0
+          title: Proximity
+        freshness:
+          type: number
+          maximum: 35.0
+          minimum: 0.0
+          title: Freshness
+        completeness:
+          type: number
+          maximum: 15.0
+          minimum: 0.0
+          title: Completeness
+        reliability:
+          type: number
+          maximum: 15.0
+          minimum: 0.0
+          title: Reliability
+        disagreementPenalty:
+          type: number
+          maximum: 0.0
+          minimum: -15.0
+          title: Disagreementpenalty
+        activeCaps:
+          items:
+            type: string
+          type: array
+          title: Activecaps
+      type: object
+      required:
+      - proximity
+      - freshness
+      - completeness
+      - reliability
+      - disagreementPenalty
+      title: ConfidenceBreakdown
+    ConfidenceDetailResponse:
+      properties:
+        groundId:
+          type: string
+          title: Groundid
+        confidenceScore:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Confidencescore
+        confidenceBand:
+          $ref: '#/components/schemas/ConfidenceBand'
+        freshnessTier:
+          $ref: '#/components/schemas/FreshnessTier'
+        sourceType:
+          $ref: '#/components/schemas/SourceType'
+        observedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Observedatutc
+        ingestedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ingestedatutc
+        breakdown:
+          $ref: '#/components/schemas/ConfidenceBreakdown'
+        disagreementFlag:
+          type: boolean
+          title: Disagreementflag
+        disclosures:
+          items:
+            type: string
+          type: array
+          title: Disclosures
+        contributors:
+          items:
+            $ref: '#/components/schemas/ContributorStation'
+          type: array
+          title: Contributors
+        simulation:
+          $ref: '#/components/schemas/SimulationState'
+      type: object
+      required:
+      - groundId
+      - confidenceScore
+      - confidenceBand
+      - freshnessTier
+      - sourceType
+      - breakdown
+      - disagreementFlag
+      - disclosures
+      - contributors
+      - simulation
+      title: ConfidenceDetailResponse
+    ContributorStation:
+      properties:
+        stationId:
+          type: string
+          title: Stationid
+        stationName:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stationname
+        provider:
+          type: string
+          title: Provider
+        owner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner
+        distanceKm:
+          type: number
+          minimum: 0.0
+          title: Distancekm
+        ageMins:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Agemins
+        pm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Pm25
+        weightShare:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Weightshare
+        status:
+          $ref: '#/components/schemas/FreshnessTier'
+        isMonitor:
+          type: boolean
+          title: Ismonitor
+        observedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Observedatutc
+        ingestedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ingestedatutc
+        simulatedStale:
+          type: boolean
+          title: Simulatedstale
+          default: false
+      type: object
+      required:
+      - stationId
+      - provider
+      - distanceKm
+      - weightShare
+      - status
+      - isMonitor
+      title: ContributorStation
+    ErrorDetail:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        requestId:
+          type: string
+          title: Requestid
+      type: object
+      required:
+      - code
+      - message
+      - requestId
+      title: ErrorDetail
+    ErrorResponse:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+      type: object
+      required:
+      - error
+      title: ErrorResponse
+    ForecastWindowsResponse:
+      properties:
+        groundId:
+          type: string
+          title: Groundid
+        hours:
+          type: integer
+          maximum: 120.0
+          minimum: 1.0
+          title: Hours
+        slotLengthHrs:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Slotlengthhrs
+        sourceType:
+          $ref: '#/components/schemas/SourceType'
+        modelName:
+          type: string
+          title: Modelname
+          default: CAMS_GLOBAL
+        modelResKm:
+          type: integer
+          title: Modelreskm
+          default: 45
+        modelNotice:
+          type: string
+          title: Modelnotice
+          default: Open-Meteo Air Quality forecasts come from the ~45 km CAMS Global
+            grid (model_forecast / model_fallback), not from a local ground station.
+        hourly:
+          items:
+            $ref: '#/components/schemas/HourlyForecastPoint'
+          type: array
+          title: Hourly
+        rankedSlots:
+          items:
+            $ref: '#/components/schemas/PracticeSlot'
+          type: array
+          title: Rankedslots
+        sourceAttribution:
+          anyOf:
+          - $ref: '#/components/schemas/SourceAttribution'
+          - type: 'null'
+      type: object
+      required:
+      - groundId
+      - hours
+      - slotLengthHrs
+      - sourceType
+      - hourly
+      - rankedSlots
+      title: ForecastWindowsResponse
+    FreshnessTier:
+      type: string
+      enum:
+      - VERY_FRESH
+      - FRESH
+      - AGING
+      - STALE
+      - EXPIRED
+      title: FreshnessTier
+    GroundCreateRequest:
+      properties:
+        groundId:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 2
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          - type: 'null'
+          title: Groundid
+          description: Optional lowercase URL-safe slug; generated from name if omitted.
+        name:
+          type: string
+          maxLength: 120
+          minLength: 2
+          title: Name
+        city:
+          type: string
+          maxLength: 64
+          minLength: 2
+          title: City
+        lat:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Lat
+        lon:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Lon
+        surface:
+          type: string
+          maxLength: 32
+          minLength: 2
+          title: Surface
+          default: turf
+        maxRadiusKm:
+          type: number
+          maximum: 50.0
+          exclusiveMinimum: 0.0
+          title: Maxradiuskm
+          default: 25.0
+        active:
+          type: boolean
+          title: Active
+          default: true
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - city
+      - lat
+      - lon
+      title: GroundCreateRequest
+    GroundItem:
+      properties:
+        groundId:
+          type: string
+          title: Groundid
+        name:
+          type: string
+          title: Name
+        city:
+          type: string
+          title: City
+        lat:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Lat
+        lon:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Lon
+        surface:
+          type: string
+          title: Surface
+        maxRadiusKm:
+          type: number
+          maximum: 50.0
+          exclusiveMinimum: 0.0
+          title: Maxradiuskm
+        active:
+          type: boolean
+          title: Active
+        createdAtUtc:
+          type: string
+          format: date-time
+          title: Createdatutc
+        updatedAtUtc:
+          type: string
+          format: date-time
+          title: Updatedatutc
+        latestSnapshot:
+          anyOf:
+          - $ref: '#/components/schemas/GroundSnapshotSummary'
+          - type: 'null'
+      type: object
+      required:
+      - groundId
+      - name
+      - city
+      - lat
+      - lon
+      - surface
+      - maxRadiusKm
+      - active
+      - createdAtUtc
+      - updatedAtUtc
+      title: GroundItem
+    GroundListResponse:
+      properties:
+        grounds:
+          items:
+            $ref: '#/components/schemas/GroundItem'
+          type: array
+          title: Grounds
+        count:
+          type: integer
+          minimum: 0.0
+          title: Count
+        generatedAtUtc:
+          type: string
+          format: date-time
+          title: Generatedatutc
+      type: object
+      required:
+      - grounds
+      - count
+      - generatedAtUtc
+      title: GroundListResponse
+    GroundMutationResponse:
+      properties:
+        ground:
+          $ref: '#/components/schemas/GroundItem'
+        nearbyStationsBound:
+          type: integer
+          minimum: 0.0
+          title: Nearbystationsbound
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - ground
+      - nearbyStationsBound
+      - message
+      title: GroundMutationResponse
+    GroundSnapshotSummary:
+      properties:
+        estimatedPm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Estimatedpm25
+        units:
+          type: string
+          const: ug/m3
+          title: Units
+          default: ug/m3
+        confidenceScore:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Confidencescore
+        confidenceBand:
+          $ref: '#/components/schemas/ConfidenceBand'
+        freshnessTier:
+          $ref: '#/components/schemas/FreshnessTier'
+        sourceType:
+          $ref: '#/components/schemas/SourceType'
+        verdict:
+          $ref: '#/components/schemas/VerdictCode'
+        verdictLabel:
+          type: string
+          title: Verdictlabel
+        indicativeCpcbBand:
+          $ref: '#/components/schemas/IndicativeCpcbBand'
+        observedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Observedatutc
+        ingestedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ingestedatutc
+        nearestStationDistanceKm:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Neareststationdistancekm
+      type: object
+      required:
+      - confidenceScore
+      - confidenceBand
+      - freshnessTier
+      - sourceType
+      - verdict
+      - verdictLabel
+      - indicativeCpcbBand
+      title: GroundSnapshotSummary
+    GroundStationsResponse:
+      properties:
+        groundId:
+          type: string
+          title: Groundid
+        radiusKm:
+          type: number
+          maximum: 50.0
+          exclusiveMinimum: 0.0
+          title: Radiuskm
+        stations:
+          items:
+            $ref: '#/components/schemas/StationInfo'
+          type: array
+          title: Stations
+        count:
+          type: integer
+          minimum: 0.0
+          title: Count
+        generatedAtUtc:
+          type: string
+          format: date-time
+          title: Generatedatutc
+      type: object
+      required:
+      - groundId
+      - radiusKm
+      - stations
+      - count
+      - generatedAtUtc
+      title: GroundStationsResponse
+    GroundUpdateRequest:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 2
+          - type: 'null'
+          title: Name
+        city:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 2
+          - type: 'null'
+          title: City
+        lat:
+          anyOf:
+          - type: number
+            maximum: 90.0
+            minimum: -90.0
+          - type: 'null'
+          title: Lat
+        lon:
+          anyOf:
+          - type: number
+            maximum: 180.0
+            minimum: -180.0
+          - type: 'null'
+          title: Lon
+        surface:
+          anyOf:
+          - type: string
+            maxLength: 32
+            minLength: 2
+          - type: 'null'
+          title: Surface
+        maxRadiusKm:
+          anyOf:
+          - type: number
+            maximum: 50.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Maxradiuskm
+        active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Active
+      additionalProperties: false
+      type: object
+      title: GroundUpdateRequest
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+          title: Status
+        version:
+          type: string
+          title: Version
+        region:
+          type: string
+          title: Region
+        storageBackend:
+          type: string
+          enum:
+          - inmemory
+          - dynamodb
+          title: Storagebackend
+        dynamodbReachable:
+          type: boolean
+          title: Dynamodbreachable
+        lastIngestUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Lastingestutc
+        checkedAtUtc:
+          type: string
+          format: date-time
+          title: Checkedatutc
+      type: object
+      required:
+      - status
+      - version
+      - region
+      - storageBackend
+      - dynamodbReachable
+      - checkedAtUtc
+      title: HealthResponse
+    HourlyForecastPoint:
+      properties:
+        targetHourUtc:
+          type: string
+          format: date-time
+          title: Targethourutc
+        pm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Pm25
+        pm10:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Pm10
+        no2:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: No2
+        so2:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: So2
+        co:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Co
+        o3:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: O3
+        units:
+          type: string
+          const: ug/m3
+          title: Units
+          default: ug/m3
+        sourceType:
+          type: string
+          const: model_forecast
+          title: Sourcetype
+          default: model_forecast
+        modelName:
+          type: string
+          title: Modelname
+          default: CAMS_GLOBAL
+        modelResKm:
+          type: integer
+          title: Modelreskm
+          default: 45
+        modelRunUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Modelrunutc
+        indicativeCpcbBand:
+          anyOf:
+          - $ref: '#/components/schemas/IndicativeCpcbBand'
+          - type: 'null'
+      type: object
+      required:
+      - targetHourUtc
+      title: HourlyForecastPoint
+    IndicativeCpcbBand:
+      properties:
+        band:
+          type: string
+          title: Band
+        aqiRange:
+          type: string
+          title: Aqirange
+        scale:
+          type: string
+          const: INDIA_CPCB_INDICATIVE
+          title: Scale
+          default: INDIA_CPCB_INDICATIVE
+        isIndicativeEstimate:
+          type: boolean
+          title: Isindicativeestimate
+          default: true
+        disclaimer:
+          type: string
+          title: Disclaimer
+          default: Indicative CPCB band estimate from short-interval readings; official
+            India CPCB NAQI requires 24-hour averages for PM2.5/PM10 and 8-hour averages
+            for CO/O3.
+      type: object
+      required:
+      - band
+      - aqiRange
+      title: IndicativeCpcbBand
+    IngestionRunRecord:
+      properties:
+        runId:
+          type: string
+          title: Runid
+        provider:
+          type: string
+          title: Provider
+        status:
+          type: string
+          enum:
+          - ok
+          - partial
+          - failed
+          title: Status
+        startedAtUtc:
+          type: string
+          format: date-time
+          title: Startedatutc
+        completedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completedatutc
+        stationsPolled:
+          type: integer
+          minimum: 0.0
+          title: Stationspolled
+        recordsWritten:
+          type: integer
+          minimum: 0.0
+          title: Recordswritten
+        duplicatesSkipped:
+          type: integer
+          minimum: 0.0
+          title: Duplicatesskipped
+        httpErrors:
+          type: integer
+          minimum: 0.0
+          title: Httperrors
+        durationMs:
+          type: integer
+          minimum: 0.0
+          title: Durationms
+        errorSummary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Errorsummary
+      type: object
+      required:
+      - runId
+      - provider
+      - status
+      - startedAtUtc
+      - stationsPolled
+      - recordsWritten
+      - duplicatesSkipped
+      - httpErrors
+      - durationMs
+      title: IngestionRunRecord
+    LatestObservationResponse:
+      properties:
+        groundId:
+          type: string
+          title: Groundid
+        estimatedPm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Estimatedpm25
+        units:
+          type: string
+          const: ug/m3
+          title: Units
+          default: ug/m3
+        sourceType:
+          $ref: '#/components/schemas/SourceType'
+        confidenceScore:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Confidencescore
+        confidenceBand:
+          $ref: '#/components/schemas/ConfidenceBand'
+        freshnessTier:
+          $ref: '#/components/schemas/FreshnessTier'
+        indicativeCpcbBand:
+          $ref: '#/components/schemas/IndicativeCpcbBand'
+        observedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Observedatutc
+        ingestedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ingestedatutc
+        lastReportedAgo:
+          type: string
+          title: Lastreportedago
+        readings:
+          $ref: '#/components/schemas/PollutantReadings'
+        contributors:
+          items:
+            $ref: '#/components/schemas/ContributorStation'
+          type: array
+          title: Contributors
+        disclosures:
+          items:
+            type: string
+          type: array
+          title: Disclosures
+        sourceAttributions:
+          items:
+            $ref: '#/components/schemas/SourceAttribution'
+          type: array
+          title: Sourceattributions
+        simulation:
+          $ref: '#/components/schemas/SimulationState'
+      type: object
+      required:
+      - groundId
+      - sourceType
+      - confidenceScore
+      - confidenceBand
+      - freshnessTier
+      - indicativeCpcbBand
+      - lastReportedAgo
+      - readings
+      - contributors
+      - disclosures
+      - sourceAttributions
+      - simulation
+      title: LatestObservationResponse
+    ObservationHistoryPoint:
+      properties:
+        stationId:
+          type: string
+          title: Stationid
+        stationName:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stationname
+        provider:
+          type: string
+          title: Provider
+        observedAtUtc:
+          type: string
+          format: date-time
+          title: Observedatutc
+        ingestedAtUtc:
+          type: string
+          format: date-time
+          title: Ingestedatutc
+        pm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Pm25
+        pm10:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Pm10
+        no2:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: No2
+        so2:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: So2
+        co:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Co
+        o3:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: O3
+        units:
+          type: string
+          const: ug/m3
+          title: Units
+          default: ug/m3
+        anomalyFlags:
+          items:
+            type: string
+          type: array
+          title: Anomalyflags
+      type: object
+      required:
+      - stationId
+      - provider
+      - observedAtUtc
+      - ingestedAtUtc
+      title: ObservationHistoryPoint
+    ObservationHistoryResponse:
+      properties:
+        groundId:
+          type: string
+          title: Groundid
+        hours:
+          type: integer
+          maximum: 720.0
+          minimum: 1.0
+          title: Hours
+        points:
+          items:
+            $ref: '#/components/schemas/ObservationHistoryPoint'
+          type: array
+          title: Points
+        count:
+          type: integer
+          minimum: 0.0
+          title: Count
+        hasRealHistory:
+          type: boolean
+          title: Hasrealhistory
+        message:
+          type: string
+          title: Message
+        sourceAttributions:
+          items:
+            $ref: '#/components/schemas/SourceAttribution'
+          type: array
+          title: Sourceattributions
+      type: object
+      required:
+      - groundId
+      - hours
+      - points
+      - count
+      - hasRealHistory
+      - message
+      - sourceAttributions
+      title: ObservationHistoryResponse
+    PollutantReadings:
+      properties:
+        pm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Pm25
+        pm10:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Pm10
+        no2:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: No2
+        so2:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: So2
+        co:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Co
+        o3:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: O3
+        units:
+          type: string
+          const: ug/m3
+          title: Units
+          default: ug/m3
+      type: object
+      title: PollutantReadings
+    PracticeSlot:
+      properties:
+        slotStartUtc:
+          type: string
+          format: date-time
+          title: Slotstartutc
+        slotEndUtc:
+          type: string
+          format: date-time
+          title: Slotendutc
+        durationHrs:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Durationhrs
+        meanPm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Meanpm25
+        maxPm25:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Maxpm25
+        indicativeCpcbBand:
+          $ref: '#/components/schemas/IndicativeCpcbBand'
+        verdict:
+          $ref: '#/components/schemas/VerdictCode'
+        verdictLabel:
+          type: string
+          title: Verdictlabel
+        rank:
+          type: integer
+          minimum: 1.0
+          title: Rank
+        sourceType:
+          type: string
+          const: model_forecast
+          title: Sourcetype
+          default: model_forecast
+        note:
+          type: string
+          title: Note
+      type: object
+      required:
+      - slotStartUtc
+      - slotEndUtc
+      - durationHrs
+      - indicativeCpcbBand
+      - verdict
+      - verdictLabel
+      - rank
+      - note
+      title: PracticeSlot
+    ProviderHealthSummary:
+      properties:
+        providerId:
+          type: string
+          title: Providerid
+        displayName:
+          type: string
+          title: Displayname
+        attributionText:
+          type: string
+          title: Attributiontext
+        termsUrl:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Termsurl
+        lastOkUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Lastokutc
+        lastErrorUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Lasterrorutc
+      type: object
+      required:
+      - providerId
+      - displayName
+      - attributionText
+      title: ProviderHealthSummary
+    RecommendationResponse:
+      properties:
+        groundIds:
+          items:
+            type: string
+          type: array
+          title: Groundids
+        winnerGroundId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Winnergroundid
+        verdict:
+          $ref: '#/components/schemas/VerdictCode'
+        verdictLabel:
+          type: string
+          title: Verdictlabel
+        summaryReason:
+          type: string
+          title: Summaryreason
+        windowStartUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Windowstartutc
+        durationHrs:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Durationhrs
+        groundsEvaluated:
+          items:
+            $ref: '#/components/schemas/CompareGroundEntry'
+          type: array
+          title: Groundsevaluated
+        missingDataDisclosures:
+          items:
+            type: string
+          type: array
+          title: Missingdatadisclosures
+        cpcbMethodologyNote:
+          type: string
+          title: Cpcbmethodologynote
+          default: Raw concentrations are reported in ug/m3 alongside observation
+            timestamps. India CPCB National AQI bands are never mixed with the US
+            EPA AQI scale.
+        simulation:
+          $ref: '#/components/schemas/SimulationState'
+        generatedAtUtc:
+          type: string
+          format: date-time
+          title: Generatedatutc
+      type: object
+      required:
+      - groundIds
+      - verdict
+      - verdictLabel
+      - summaryReason
+      - durationHrs
+      - groundsEvaluated
+      - missingDataDisclosures
+      - simulation
+      - generatedAtUtc
+      title: RecommendationResponse
+    SimulationState:
+      properties:
+        simulationActive:
+          type: boolean
+          title: Simulationactive
+          default: false
+        ageOffsetMins:
+          type: integer
+          maximum: 10080.0
+          minimum: 0.0
+          title: Ageoffsetmins
+          default: 0
+        staleStationIds:
+          items:
+            type: string
+          type: array
+          title: Stalestationids
+        bannerText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Bannertext
+      type: object
+      title: SimulationState
+    SourceAttribution:
+      properties:
+        providerId:
+          type: string
+          title: Providerid
+        displayName:
+          type: string
+          title: Displayname
+        attributionText:
+          type: string
+          title: Attributiontext
+        termsUrl:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Termsurl
+      type: object
+      required:
+      - providerId
+      - displayName
+      - attributionText
+      title: SourceAttribution
+    SourceType:
+      type: string
+      enum:
+      - ground_station
+      - model_forecast
+      - model_fallback
+      - unavailable
+      title: SourceType
+    StationInfo:
+      properties:
+        stationId:
+          type: string
+          title: Stationid
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        provider:
+          type: string
+          title: Provider
+        owner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner
+        lat:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Lat
+        lon:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Lon
+        distanceKm:
+          type: number
+          minimum: 0.0
+          title: Distancekm
+        isMonitor:
+          type: boolean
+          title: Ismonitor
+        isMobile:
+          type: boolean
+          title: Ismobile
+          default: false
+        freshnessTier:
+          $ref: '#/components/schemas/FreshnessTier'
+        observedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Observedatutc
+        ingestedAtUtc:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ingestedatutc
+        ageMins:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Agemins
+        latestReadings:
+          anyOf:
+          - $ref: '#/components/schemas/PollutantReadings'
+          - type: 'null'
+        sourceAttribution:
+          anyOf:
+          - $ref: '#/components/schemas/SourceAttribution'
+          - type: 'null'
+      type: object
+      required:
+      - stationId
+      - provider
+      - lat
+      - lon
+      - distanceKm
+      - isMonitor
+      - freshnessTier
+      title: StationInfo
+    VerdictCode:
+      type: string
+      enum:
+      - MORE_FAVOURABLE
+      - CAUTION
+      - INSUFFICIENT
+      title: VerdictCode
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: X-Admin-Key
