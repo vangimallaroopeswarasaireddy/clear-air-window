@@ -1,0 +1,238 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Clear Air Window (Winter Hacks 2026) — Serverless FastAPI backend, DynamoDB
+  single-table store, scheduled OpenAQ/Open-Meteo ingestion, and least-privilege
+  SSM/IAM resources locked to ap-southeast-2 (Sydney).
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: "http://localhost:5173"
+    Description: Explicit HTTPS/localhost origins permitted for HTTP API and FastAPI CORS (never '*').
+  IngestScheduleExpression:
+    Type: String
+    Default: "rate(30 minutes)"
+    MinLength: 6
+    Description: EventBridge Scheduler expression for background air-quality ingestion.
+  OpenAqApiKeyParamName:
+    Type: String
+    Default: "/clear-air/openaq-api-key"
+    AllowedPattern: "^/.*"
+    Description: SSM Parameter Store SecureString name for OpenAQ v3 API key.
+  AdminApiKeyParamName:
+    Type: String
+    Default: "/clear-air/admin-api-key"
+    AllowedPattern: "^/.*"
+    Description: SSM Parameter Store SecureString name for X-Admin-Key validation.
+  TableName:
+    Type: String
+    Default: "ClearAirTable"
+    MinLength: 3
+    MaxLength: 255
+    Description: Single-table DynamoDB name (Provisioned 5 RCU / 5 WCU within Free Tier).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - x86_64
+    MemorySize: 256
+    Timeout: 15
+    Environment:
+      Variables:
+        DYNAMODB_TABLE: !Ref TableName
+
+Resources:
+  ClearAirTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref TableName
+      TableClass: STANDARD
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - X-Admin-Key
+          - X-Request-Id
+        ExposeHeaders:
+          - X-Request-Id
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-api"
+      RetentionInDays: 7
+
+  IngestorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-ingestor"
+      RetentionInDays: 7
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend
+      Handler: backend.api.handler.handler
+      Description: FastAPI + Mangum /v1 REST handler for Clear Air Window.
+      Environment:
+        Variables:
+          USE_INMEMORY_REPO: "false"
+          ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
+          ADMIN_API_KEY_PARAM: !Ref AdminApiKeyParamName
+      LoggingConfig:
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: INFO
+        LogGroup: !Ref ApiLogGroup
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: ReadClearAirTable
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+                - dynamodb:BatchGetItem
+              Resource: !GetAtt ClearAirTable.Arn
+            - Sid: MutateGroundPartitionsOnly
+              Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:BatchWriteItem
+              Resource: !GetAtt ClearAirTable.Arn
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys:
+                    - "GROUND#*"
+            - Sid: ReadAdminApiKeyParameter
+              Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${AdminApiKeyParamName}"
+      Events:
+        ApiV1Proxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/{proxy+}
+            Method: ANY
+    Metadata:
+      BuildProperties:
+        ParentPackageMode: explicit
+        ParentPackages: backend
+
+  IngestorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend
+      Handler: backend.ingestor.handler.handler
+      Timeout: 60
+      Description: Scheduled OpenAQ v3 & Open-Meteo ingestion pipeline for Clear Air Window.
+      Environment:
+        Variables:
+          OPENAQ_API_KEY_PARAM: !Ref OpenAqApiKeyParamName
+      LoggingConfig:
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: INFO
+        LogGroup: !Ref IngestorLogGroup
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: ReadClearAirTableForIngest
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+                - dynamodb:BatchGetItem
+              Resource: !GetAtt ClearAirTable.Arn
+            - Sid: WriteObservationForecastRunItems
+              Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt ClearAirTable.Arn
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys:
+                    - "STATION#*"
+                    - "GROUND#*"
+                    - "SYSTEM#*"
+                ForAllValues:StringNotEquals:
+                  dynamodb:LeadingKeys:
+                    - "GROUND#LIST"
+            - Sid: ReadOpenAqApiKeyParameter
+              Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenAqApiKeyParamName}"
+      Events:
+        # Fallback if ScheduleV2 is restricted on Free plan: switch to Type: Schedule (AWS::Events::Rule).
+        ScheduledIngest:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: !Ref IngestScheduleExpression
+            FlexibleTimeWindow:
+              Mode: "OFF"
+            OmitName: true
+            State: ENABLED
+            RetryPolicy:
+              MaximumRetryAttempts: 1
+              MaximumEventAgeInSeconds: 300
+    Metadata:
+      BuildProperties:
+        ParentPackageMode: explicit
+        ParentPackages: backend
+
+Outputs:
+  HttpApiUrl:
+    Description: Base URL for the deployed HTTP API (append /v1/...).
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  DynamoDBTableName:
+    Description: Deployed DynamoDB single-table name.
+    Value: !Ref ClearAirTable
+  ApiFunctionName:
+    Description: Deployed Lambda function name for the REST API.
+    Value: !Ref ApiFunction
+  IngestorFunctionName:
+    Description: Deployed Lambda function name for scheduled ingestion.
+    Value: !Ref IngestorFunction
+  DeployedRegion:
+    Description: AWS Region where stack resources are deployed.
+    Value: !Ref "AWS::Region"
