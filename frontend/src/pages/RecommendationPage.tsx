@@ -1,0 +1,466 @@
+import { useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  CalendarClock,
+  Clock,
+  GitCompare,
+  MapPin,
+  PlusCircle,
+  RefreshCw,
+} from "lucide-react";
+import { getForecastWindows, getRecommendations } from "../lib/api";
+import {
+  formatIstDateTime,
+  formatIstTimeRange,
+  formatPm25,
+} from "../lib/format";
+import { useApiResource } from "../hooks/useApiResource";
+import { useGrounds } from "../hooks/useGrounds";
+import { PageHeader } from "../components/common/PageHeader";
+import { ConfidenceBadge } from "../components/common/ConfidenceBadge";
+import { CpcbBandBadge } from "../components/common/CpcbBandBadge";
+import { FreshnessBadge } from "../components/common/FreshnessBadge";
+import { SimulationBanner } from "../components/common/SimulationBanner";
+import { SourceTypeBadge } from "../components/common/SourceTypeBadge";
+import { VerdictBadge } from "../components/common/VerdictBadge";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingCard,
+} from "../components/common/StateCard";
+import { FactorBreakdownBars } from "../components/comparison/FactorBreakdownBars";
+import { GroundSelector } from "../components/comparison/GroundSelector";
+import { VerdictSummaryCard } from "../components/recommendation/VerdictSummaryCard";
+import { StationWeightsTable } from "../components/recommendation/StationWeightsTable";
+import { AuditTrailPanel } from "../components/recommendation/AuditTrailPanel";
+
+function parseCsvIds(raw: string | null): string[] {
+  if (!raw) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(",")) {
+    const cleaned = part.trim();
+    if (cleaned && !seen.has(cleaned)) {
+      seen.add(cleaned);
+      out.push(cleaned);
+    }
+  }
+  return out;
+}
+
+const DURATION_OPTIONS = [1, 2, 3, 4] as const;
+
+export function RecommendationPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const groundsQuery = useGrounds();
+  const allGrounds = useMemo(
+    () => groundsQuery.data?.grounds ?? [],
+    [groundsQuery.data],
+  );
+
+  const selectedIds = useMemo(
+    () => parseCsvIds(searchParams.get("groundIds")).slice(0, 4),
+    [searchParams],
+  );
+
+  const durationHrs = useMemo(() => {
+    const parsed = Number(searchParams.get("durationHrs") ?? "2");
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 6) {
+      return 2;
+    }
+    return Math.round(parsed);
+  }, [searchParams]);
+
+  const ageOffsetMins = useMemo(() => {
+    const parsed = Number(searchParams.get("ageOffsetMins") ?? "0");
+    return Number.isFinite(parsed) && parsed > 0
+      ? Math.min(10080, Math.round(parsed))
+      : 0;
+  }, [searchParams]);
+
+  const staleStationIds = useMemo(
+    () => parseCsvIds(searchParams.get("staleStationIds")),
+    [searchParams],
+  );
+
+  // Default to first ground when none specified in URL
+  useEffect(() => {
+    const first = allGrounds[0];
+    if (selectedIds.length === 0 && first) {
+      const next = new URLSearchParams(searchParams);
+      next.set("groundIds", first.groundId);
+      setSearchParams(next, { replace: true });
+    }
+  }, [allGrounds, selectedIds.length, searchParams, setSearchParams]);
+
+  const updateParams = (updates: {
+    groundIds?: string[];
+    durationHrs?: number;
+    clearSimulation?: boolean;
+  }) => {
+    const next = new URLSearchParams(searchParams);
+    if (updates.groundIds !== undefined) {
+      if (updates.groundIds.length > 0) {
+        next.set("groundIds", updates.groundIds.join(","));
+      } else {
+        next.delete("groundIds");
+      }
+    }
+    if (updates.durationHrs !== undefined) {
+      next.set("durationHrs", String(updates.durationHrs));
+    }
+    if (updates.clearSimulation) {
+      next.delete("ageOffsetMins");
+      next.delete("staleStationIds");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleToggleGround = (groundId: string) => {
+    const exists = selectedIds.includes(groundId);
+    if (exists && selectedIds.length === 1) {
+      return;
+    }
+    const nextIds = exists
+      ? selectedIds.filter((id) => id !== groundId)
+      : [...selectedIds, groundId].slice(0, 4);
+    updateParams({ groundIds: nextIds });
+  };
+
+  const hasSelection = selectedIds.length >= 1;
+  const selectedKey = selectedIds.join(",");
+  const staleKey = staleStationIds.join(",");
+
+  const recQuery = useApiResource(
+    (signal) =>
+      getRecommendations(
+        selectedIds,
+        {
+          durationHrs,
+          simulation: {
+            ageOffsetMins,
+            staleStationIds,
+          },
+        },
+        signal,
+      ),
+    [selectedKey, durationHrs, ageOffsetMins, staleKey],
+    hasSelection,
+  );
+
+  const primaryGroundId =
+    recQuery.data?.winnerGroundId ?? selectedIds[0] ?? "";
+
+  const windowsQuery = useApiResource(
+    (signal) =>
+      getForecastWindows(
+        primaryGroundId,
+        { hours: 48, slotLengthHrs: durationHrs },
+        signal,
+      ),
+    [primaryGroundId, durationHrs],
+    primaryGroundId.length > 0,
+  );
+
+  const topSlot = windowsQuery.data?.rankedSlots?.[0] ?? null;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Transparent Decision Rationale"
+        title="Recommendation Details & Audit Trail"
+        description="Inspect why a recommendation verdict was produced, including decoupled PM2.5 and confidence scores, station contribution weights, CAMS practice windows, and data disclosures."
+        actions={
+          <>
+            {selectedIds.length >= 2 && (
+              <Link
+                to={`/compare?groundIds=${encodeURIComponent(selectedKey)}`}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
+              >
+                <GitCompare className="h-4 w-4" aria-hidden="true" />
+                Back to Comparison
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                groundsQuery.refetch();
+                recQuery.refetch();
+                windowsQuery.refetch();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Refresh
+            </button>
+          </>
+        }
+      />
+
+      <SimulationBanner
+        simulation={recQuery.data?.simulation}
+        onReset={() => updateParams({ clearSimulation: true })}
+      />
+
+      {groundsQuery.loading && !groundsQuery.data && (
+        <LoadingCard message="Loading campus grounds from /v1/grounds..." />
+      )}
+
+      {groundsQuery.error && (
+        <ErrorStateCard
+          title="Unable to load campus grounds"
+          error={groundsQuery.error}
+          onRetry={groundsQuery.refetch}
+        />
+      )}
+
+      {groundsQuery.data && allGrounds.length === 0 && (
+        <EmptyStateCard
+          title="No active campus grounds available"
+          description="Register or seed at least one campus ground via Admin & Operations to inspect recommendation rationales and station audit trails."
+          action={
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
+            >
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              Open Admin &amp; Operations
+            </Link>
+          }
+        />
+      )}
+
+      {groundsQuery.data && allGrounds.length > 0 && (
+        <>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-9">
+              <GroundSelector
+                grounds={allGrounds}
+                selectedIds={selectedIds}
+                onToggleGround={handleToggleGround}
+                minSelect={1}
+                maxSelect={4}
+              />
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-3">
+              <p className="text-xs font-bold text-slate-900">
+                Activity Duration
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Practice window slot length
+              </p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {DURATION_OPTIONS.map((hrs) => {
+                  const active = durationHrs === hrs;
+                  return (
+                    <button
+                      key={hrs}
+                      type="button"
+                      onClick={() => updateParams({ durationHrs: hrs })}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? "border-teal-700 bg-teal-700 text-white"
+                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      {hrs}h
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {recQuery.loading && !recQuery.data && (
+            <LoadingCard message="Generating recommendation rationale from /v1/recommendations..." />
+          )}
+
+          {recQuery.error && (
+            <ErrorStateCard
+              title="Unable to generate recommendation details"
+              error={recQuery.error}
+              onRetry={recQuery.refetch}
+            />
+          )}
+
+          {recQuery.data && (
+            <>
+              <VerdictSummaryCard
+                recommendation={recQuery.data}
+                recommendedSlot={topSlot}
+              />
+
+              {/* Per-Ground Detailed Evidence Cards */}
+              <div className="space-y-4">
+                <h2 className="text-base font-bold text-slate-900">
+                  Evaluated Ground Evidence ({recQuery.data.groundsEvaluated.length})
+                </h2>
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  {recQuery.data.groundsEvaluated.map((entry) => (
+                    <article
+                      key={entry.groundId}
+                      className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900">
+                            {entry.groundName}
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            {entry.city} ·{" "}
+                            <span className="font-mono text-[11px]">
+                              {entry.groundId}
+                            </span>
+                          </p>
+                        </div>
+                        <ConfidenceBadge
+                          band={entry.confidenceBand}
+                          score={entry.confidenceScore}
+                        />
+                      </div>
+
+                      <p className="text-xs leading-relaxed text-slate-700">
+                        {entry.reason}
+                      </p>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                            Estimated PM2.5
+                          </p>
+                          <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+                            {formatPm25(entry.estimatedPm25)}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            <CpcbBandBadge cpcb={entry.indicativeCpcbBand} />
+                            <SourceTypeBadge sourceType={entry.sourceType} />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                            Observation Freshness
+                          </p>
+                          <FreshnessBadge tier={entry.freshnessTier} />
+                          <p className="pt-1 text-slate-700 tabular-nums">
+                            <Clock
+                              className="mr-1 inline h-3 w-3 text-slate-400"
+                              aria-hidden="true"
+                            />
+                            Observed: {formatIstDateTime(entry.observedAtUtc)} (
+                            {entry.lastReportedAgo})
+                          </p>
+                          <p className="text-[11px] text-slate-500 tabular-nums">
+                            Ingested: {formatIstDateTime(entry.ingestedAtUtc)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <FactorBreakdownBars
+                        breakdown={entry.breakdown}
+                        disagreementFlag={entry.disagreementFlag}
+                      />
+
+                      <div className="flex justify-end border-t border-slate-100 pt-2">
+                        <Link
+                          to={`/map?groundId=${encodeURIComponent(entry.groundId)}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
+                        >
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          Inspect Stations on Map
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+
+              {/* Station Contribution Weights Tables */}
+              <div className="space-y-4">
+                {recQuery.data.groundsEvaluated.map((entry) => (
+                  <StationWeightsTable
+                    key={`weights-${entry.groundId}`}
+                    groundName={entry.groundName}
+                    contributors={entry.contributors}
+                  />
+                ))}
+              </div>
+
+              {/* Ranked Forecast Practice Slots (Open-Meteo CAMS ~45 km) */}
+              {windowsQuery.data && (
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <CalendarClock
+                        className="h-4 w-4 text-indigo-700"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-sm font-bold text-slate-900">
+                        Ranked {durationHrs}-Hour Forecast Practice Windows
+                      </h2>
+                    </div>
+                    <SourceTypeBadge sourceType="model_forecast" />
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    {windowsQuery.data.modelNotice}
+                  </p>
+
+                  {windowsQuery.data.rankedSlots.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
+                      No ranked CAMS forecast slots are available yet for this
+                      ground.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                      {windowsQuery.data.rankedSlots.slice(0, 3).map((slot) => (
+                        <div
+                          key={`${slot.rank}-${slot.slotStartUtc}`}
+                          className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="rounded bg-indigo-100 px-2 py-0.5 font-bold text-indigo-900">
+                              Rank #{slot.rank}
+                            </span>
+                            <span className="font-semibold text-slate-900 tabular-nums">
+                              Mean {formatPm25(slot.meanPm25)}
+                            </span>
+                          </div>
+                          <p className="font-semibold text-slate-800 tabular-nums">
+                            {formatIstTimeRange(
+                              slot.slotStartUtc,
+                              slot.slotEndUtc,
+                            )}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <CpcbBandBadge cpcb={slot.indicativeCpcbBand} />
+                            <VerdictBadge
+                              verdict={slot.verdict}
+                              label={slot.verdictLabel}
+                            />
+                          </div>
+                          <p className="text-[11px] text-slate-600">
+                            {slot.note}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Full Recommendation Audit Trail */}
+              <AuditTrailPanel
+                recommendation={recQuery.data}
+                modelNotice={windowsQuery.data?.modelNotice}
+              />
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
