@@ -1,0 +1,21 @@
+# Copy to infra/samconfig.toml (or repo-root samconfig.toml) and adjust if needed.
+# Never commit real samconfig.toml or AWS credentials.
+
+version = 0.1
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.validate.parameters]
+lint = true
+
+[default.deploy.parameters]
+stack_name = "clear-air-window"
+region = "ap-southeast-2"
+resolve_s3 = true
+s3_prefix = "clear-air-window"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+disable_rollback = false
+parameter_overrides = "AllowedOrigins=\"http://localhost:5173\" IngestScheduleExpression=\"rate(30 minutes)\" TableName=\"ClearAirTable\" OpenAqApiKeyParamName=\"/clear-air/openaq-api-key\" AdminApiKeyParamName=\"/clear-air/admin-api-key\""
