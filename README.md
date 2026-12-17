@@ -9,9 +9,9 @@ Built for **Winter Hacks 2026** (Event 03 of the Bharat Builds Tour by WeMakeDev
 | **Event** | Winter Hacks 2026 — Dec 17 (8:00 AM IST) to Dec 20 (midnight IST) |
 | **Repository** | https://github.com/vangimallaroopeswarasaireddy/clear-air-window |
 | **Live Web App** | `[To be filled after AWS Amplify Hosting deployment]` |
-| **API Base URL** | `[To be filled after AWS SAM deployment — e.g. https://<api-id>.execute-api.ap-south-1.amazonaws.com/v1]` |
+| **API Base URL** | `[To be filled after AWS SAM deployment — e.g. https://<api-id>.execute-api.ap-southeast-2.amazonaws.com/v1]` |
 | **Demo Video (< 3 min)** | `[To be filled after YouTube upload — public or unlisted]` |
-| **AWS Region** | `ap-south-1` (Asia Pacific — Mumbai) |
+| **AWS Region** | `ap-southeast-2` (Asia Pacific — Sydney) |
 | **Pilot Metro** | `[Confirm: Chennai / Delhi-NCR / Both]` |
 
 ---
@@ -83,7 +83,7 @@ Built with **React**, **TypeScript** (`strict: true`), **Vite**, **Tailwind CSS*
 
 ## 4. System & AWS Cloud Architecture
 
-All AWS resources target **`ap-south-1` (Mumbai)** and are managed as code via **AWS SAM** (`infra/template.yaml`).
+All AWS resources target **`ap-southeast-2` (Sydney)** and are managed as code via **AWS SAM** (`infra/template.yaml`).
 
 ```mermaid
 flowchart TB
@@ -94,7 +94,7 @@ flowchart TB
         GHA["GitHub Actions<br/>(ruff, pytest, tsc, vite build)"]
     end
 
-    subgraph AWS["AWS Cloud — ap-south-1 (Mumbai)"]
+    subgraph AWS["AWS Cloud — ap-southeast-2 (Sydney)"]
         AMP["AWS Amplify Hosting<br/>(React + TS + Vite SPA)"]
         APIGW["Amazon API Gateway<br/>(HTTP API · CORS · Stage Throttle)"]
         API["AWS Lambda — ApiFunction<br/>(Python 3.12 · FastAPI + Mangum)"]
@@ -421,7 +421,7 @@ npm run dev
 
 ## 11. AWS Deployment & Teardown
 
-> **Before deploying:** Enable MFA on the AWS root user, use an IAM user (not root access keys), run `aws configure` with default region `ap-south-1`, and create a Free Tier / Zero Spend budget alert in **Billing and Cost Management → Budgets**.
+> **Before deploying:** Enable MFA on the AWS root user, use an IAM user (not root access keys), run `aws configure` with default region `ap-southeast-2`, and create a Free Tier / Zero Spend budget alert in **Billing and Cost Management → Budgets**.
 
 ### 1. Store Secrets in SSM Parameter Store (Standard Tier)
 
@@ -430,13 +430,13 @@ aws ssm put-parameter `
   --name "/clear-air/openaq-api-key" `
   --type "SecureString" `
   --value "YOUR_OPENAQ_API_KEY" `
-  --region ap-south-1
+  --region ap-southeast-2
 
 aws ssm put-parameter `
   --name "/clear-air/admin-api-key" `
   --type "SecureString" `
   --value "YOUR_LONG_RANDOM_ADMIN_SECRET" `
-  --region ap-south-1
+  --region ap-southeast-2
 ```
 
 > **Note:** CloudFormation does not support `{{resolve:ssm-secure:...}}` inside Lambda `Environment.Variables`. `infra/template.yaml` passes parameter **names** as plain env vars, and each Lambda fetches the decrypted value once at cold start via `boto3` SSM `get_parameter(WithDecryption=True)` with least-privilege `ssm:GetParameter`.
@@ -464,7 +464,7 @@ Record the output API Gateway URL, then:
 ### 4. Post-Judging Teardown (Avoid Ongoing Resource Clutter)
 
 ```powershell
-sam delete --region ap-south-1
+sam delete --region ap-southeast-2
 ```
 
 Remove the Amplify app and SSM parameters manually from the AWS Console once judging ends.

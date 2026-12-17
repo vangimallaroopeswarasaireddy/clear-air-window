@@ -1,0 +1,5 @@
+fastapi
+mangum==0.22.0
+pydantic>=2
+boto3
+httpx
