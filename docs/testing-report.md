@@ -1,13 +1,14 @@
 # Testing Report
 
-**Owner:** Sahithi · **Last run:** 17 December 2026 · **Status:** local tests pass; live API and website tests have not started.
+**Owner:** Sahithi · **Last run:** 17 December 2026 · **Status:** local tests pass, including the ingestor; live API and website tests have not started.
 
 ## Result
 
 | Check | Result |
 | :--- | :--- |
-| `python -m pytest` (whole repository) | 104 passed |
+| `python -m pytest` (whole repository) | 114 passed |
 | Scoring and edge-case tests only, offline | 95 passed |
+| Ingestor outage and duplicate tests, offline | 10 passed |
 | `ruff check backend tests` | All checks passed |
 
 Run on Windows 11 with Python 3.13. GitHub Actions runs the same checks on Python 3.12.
@@ -38,12 +39,14 @@ All factor values match within ±0.05.
 | 4 | Old distant station | 39 LOW, does not beat the fresh ground | Pass |
 | 5 | Missing PM2.5, or both PM values | PM10 only: no PM2.5 estimate. Both missing: 25 INSUFFICIENT | Pass |
 | 6 | Missing or future timestamp | Freshness 0, 20 INSUFFICIENT | Pass |
-| 7 | Provider outage | Earlier reading is shown with its real age | Partly tested: run logging needs the ingestor |
-| 8 | Duplicate observations | - | Not tested: needs the ingestor |
+| 7 | Provider outage | The other provider's data is still saved, the run is logged as `partial` or `failed`, and the earlier reading is shown with its real age | Pass |
+| 8 | Duplicate observations | The exact duplicate is skipped, `duplicatesSkipped` goes up by 1, and the stored reading is unchanged | Pass |
 | 9 | Invalid coordinates | Scoring code rejects them; the API returns 422 and stores nothing | Pass |
 | 10 | No station within 50 km | Model fallback, 35 LOW | Pass |
 | 11 | Conflicting fresh pair | Penalty -13.46, flag set | Pass |
 | 12 | Different update times, same distance | The fresher station has over 75% of the weight | Pass |
+
+Cases 7 and 8 run the real ingestor and database code against an in-memory table with made-up provider replies. They have not been run against live OpenAQ or AWS.
 
 ## Rules the README left open
 
@@ -62,8 +65,8 @@ Both follow the current README rules. All scoring numbers are in `backend/core/c
 
 ## Still to test
 
-- [ ] Case 7 run logging and case 8 duplicates, once the ingestor is merged
-- [ ] API results against the scoring code, once the database code is connected
+- [ ] API results against the scoring code, as a permanent test
+- [ ] Ingestor fixes: inactive stations, a newer PM10-only reading hiding PM2.5, and PM2.5 that arrives late
 - [ ] Live API in `ap-southeast-2`
 - [ ] Live Amplify website: simulator, empty and error states, contrast, mobile layout
 
