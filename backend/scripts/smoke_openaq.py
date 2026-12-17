@@ -1,7 +1,4 @@
-from backend.adapters.openaq_client import (
-    get_station_sensors,
-    get_latest_measurements
-)
+from backend.adapters.openaq_client import get_latest_measurements, get_station_sensors
 
 
 def main():

@@ -1,17 +1,13 @@
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
+from backend.adapters.open_meteo_client import get_air_quality_forecast
 from backend.adapters.openaq_client import (
+    get_latest_measurements,
     get_nearby_stations,
     get_station_sensors,
-    get_latest_measurements
 )
-
-from backend.adapters.open_meteo_client import (
-    get_air_quality_forecast
-)
-
 
 POLLUTANTS = {"pm25", "pm10", "no2", "so2", "co", "o3"}
 
@@ -26,7 +22,7 @@ FORECAST_MAPPING = {
 
 
 def utc_now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def normalize_unit(unit):
@@ -51,9 +47,7 @@ def valid_value(value):
 
 
 def get_freshness(observed_at):
-    observed_time = datetime.fromisoformat(
-        observed_at.replace("Z", "+00:00")
-    )
+    observed_time = datetime.fromisoformat(observed_at)
 
     age = (
         utc_now() - observed_time
@@ -144,7 +138,7 @@ def normalize_forecast(latitude, longitude):
         target = datetime.fromisoformat(target_time)
 
         if target.tzinfo is None:
-            target = target.replace(tzinfo=timezone.utc)
+            target = target.replace(tzinfo=UTC)
 
         if target < utc_now():
             continue

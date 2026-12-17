@@ -1,73 +1,110 @@
-import os
-import requests
-from dotenv import load_dotenv
 
-load_dotenv()
+import os
+from datetime import UTC, datetime
+from functools import lru_cache
+
+import boto3
+import httpx
 
 BASE_URL = "https://api.openaq.org/v3"
-API_KEY = os.getenv("OPENAQ_API_KEY")
+AWS_REGION = "ap-southeast-2"
+
+
+class OpenAQRateLimitError(RuntimeError):
+    """Raised when OpenAQ returns HTTP 429."""
+
+
+@lru_cache(maxsize=1)
+def get_api_key():
+    # Local development
+    api_key = os.getenv("OPENAQ_API_KEY")
+
+    if api_key:
+        return api_key
+
+    # AWS Lambda deployment
+    parameter_name = os.getenv(
+        "OPENAQ_API_KEY_PARAM",
+        "/clear-air/openaq-api-key",
+    )
+
+    if not os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        raise ValueError("OpenAQ API key is missing")
+
+    ssm = boto3.client(
+        "ssm",
+        region_name=AWS_REGION,
+    )
+
+    response = ssm.get_parameter(
+        Name=parameter_name,
+        WithDecryption=True,
+    )
+
+    return response["Parameter"]["Value"]
 
 
 def get_headers():
-    if not API_KEY:
-        raise ValueError("OpenAQ API key is missing")
+    return {"X-API-Key": get_api_key()}
 
-    return {"X-API-Key": API_KEY}
+
+def make_request(endpoint, params=None):
+    response = httpx.get(
+        f"{BASE_URL}/{endpoint}",
+        headers=get_headers(),
+        params=params,
+        timeout=10.0,
+    )
+
+    if response.status_code == 429:
+        raise OpenAQRateLimitError(
+            "OpenAQ rate limit reached. "
+            "Stop polling and retry in a later ingestion run."
+        )
+
+    response.raise_for_status()
+
+    return response.json().get("results", [])
 
 
 def get_nearby_stations(latitude, longitude, radius=25000):
     params = {
         "coordinates": f"{latitude},{longitude}",
         "radius": radius,
-        "limit": 100
+        "limit": 100,
     }
 
-    response = requests.get(
-        f"{BASE_URL}/locations",
-        headers=get_headers(),
-        params=params,
-        timeout=30
-    )
-
-    response.raise_for_status()
-    return response.json().get("results", [])
+    return make_request("locations", params)
 
 
 def get_latest_measurements(location_id):
-    response = requests.get(
-        f"{BASE_URL}/locations/{location_id}/latest",
-        headers=get_headers(),
-        timeout=30
+    return make_request(
+        f"locations/{location_id}/latest"
     )
 
-    response.raise_for_status()
-    return response.json().get("results", [])
+
 def get_station_sensors(location_id):
-    response = requests.get(
-        f"{BASE_URL}/locations/{location_id}/sensors",
-        headers=get_headers(),
-        params={"limit": 100},
-        timeout=30
+    return make_request(
+        f"locations/{location_id}/sensors",
+        {"limit": 100},
     )
-
-    response.raise_for_status()
-    return response.json().get("results", [])
 
 
 if __name__ == "__main__":
-    from datetime import datetime, timezone
+    try:
+        stations = get_nearby_stations(
+            13.0827,
+            80.2707,
+        )
 
-    stations = get_nearby_stations(13.0827, 80.2707)
+        print("OpenAQ connection successful!")
+        print("Total stations found:", len(stations))
 
-    print("OpenAQ connection successful!")
-    print("Total stations found:", len(stations))
+        for station in stations:
+            print("\n" + "=" * 50)
+            print("Station ID:", station["id"])
+            print("Station Name:", station["name"])
 
-    for station in stations:
-        print("\n" + "=" * 50)
-        print("Station ID:", station["id"])
-        print("Station Name:", station["name"])
-
-        try:
             measurements = get_latest_measurements(
                 station["id"]
             )
@@ -80,17 +117,21 @@ if __name__ == "__main__":
                 observed_at = measurement["datetime"]["utc"]
 
                 observed_time = datetime.fromisoformat(
-                    observed_at.replace("Z", "+00:00")
+                    observed_at
                 )
 
                 age_minutes = (
-                    datetime.now(timezone.utc) - observed_time
+                    datetime.now(UTC) - observed_time
                 ).total_seconds() / 60
 
                 if age_minutes < 0:
                     status = "INVALID TIMESTAMP"
+                elif age_minutes <= 30:
+                    status = "VERY_FRESH"
                 elif age_minutes <= 60:
                     status = "FRESH"
+                elif age_minutes <= 180:
+                    status = "AGING"
                 elif age_minutes <= 360:
                     status = "STALE"
                 else:
@@ -103,5 +144,14 @@ if __name__ == "__main__":
                 print("Status:", status)
                 print("-" * 30)
 
-        except requests.RequestException as error:
-            print("Error:", error)
+    except OpenAQRateLimitError as error:
+        print("Rate limit:", error)
+
+    except httpx.TimeoutException:
+        print("OpenAQ request timed out")
+
+    except httpx.HTTPError as error:
+        print("OpenAQ connection error:", error)
+
+    except ValueError as error:
+        print("Configuration error:", error)
