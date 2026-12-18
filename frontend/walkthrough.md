@@ -314,3 +314,11 @@ Completed the final two pages (**Data Sources & Methodology** at `/methodology` 
 ### 5. AWS Amplify Hosting Readiness & Known Limitations
 - **Amplify Hosting:** `frontend/public/_redirects` (`/* /index.html 200`) is included; set `VITE_API_BASE_URL` in AWS Amplify Environment Variables pointing to the deployed `ap-southeast-2` API Gateway HTTP API URL, and add the Amplify app URL to backend `ALLOWED_ORIGINS` CORS configuration (no wildcard `*`).
 - **Live Populated Data Verification:** During local frontend verification, `http://127.0.0.1:8000` was not running, so honest offline/error (`NETWORK_ERROR`) states were verified directly against the browser. Once `backend/api` (FastAPI) and the scheduled ingestion pipeline (or local in-memory seed) are running, all cards, Leaflet markers/connectors, Recharts curves, and `/admin` CRUD mutations automatically render live backend payloads via `VITE_API_BASE_URL`.
+
+
+---
+
+## Post-Deploy Fix: AWS Amplify Gen 3 SPA Routing (`frontend/amplify.jsonc`)
+- **Cause:** On the new AWS Amplify (`.amplify.app`) hosting platform, refreshing deep client-side routes (e.g. `/dashboard`) returned `Not Found` because SPA fallback is configured via `amplify.jsonc` in the app root (`frontend/`).
+- **Fix:** Added `frontend/amplify.jsonc` with `"spa_fallback": "/index.html"` and `"deploy": { "install": "npm ci", "build": "npm run build", "output_directory": "dist" }`.
+- **Verification:** Re-ran `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd run build` — all exited `0` (`built in 6.61s`, `0` errors, `0` warnings).
