@@ -153,7 +153,7 @@ export function AboutPage() {
           <div className="space-y-1">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-forest-700">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              Our Team
+              Our Team · Team RUDRA-HV5CR8
             </p>
             <h2 className="font-display text-2xl font-bold tracking-tight text-ink-900">
               Meet the Builders Behind Clear Air Window
@@ -331,7 +331,7 @@ export function AboutPage() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-sage-200">
-              Amrita Vishwa Vidyapeetham · B.Tech CSE (2024–2028)
+              Team RUDRA-HV5CR8 · Amrita Vishwa Vidyapeetham · B.Tech CSE (2024–2028)
             </p>
             <h2 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
               Together, We Learn. Together, We Innovate. Together, We Grow.

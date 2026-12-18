@@ -162,7 +162,7 @@ export function DeveloperProfilesPage() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-sage-200">
-              Clear Air Window · Open-Source Team
+              Clear Air Window · Team RUDRA-HV5CR8
             </p>
             <h2 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
               Built with collaboration, creativity, and innovation.
