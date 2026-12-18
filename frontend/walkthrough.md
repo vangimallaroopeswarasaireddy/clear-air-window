@@ -828,3 +828,22 @@ Created a dedicated `DeveloperProfilesPage.tsx` at `/developers` presenting all 
 - `npm.cmd run lint` (`eslint .`): **0 errors, 0 warnings**
 - `npm.cmd run build` (`vite build && node scripts/copy-spa-routes.mjs`): **✓ built in 5.95s**, `Copied SPA entry HTML for 14 routes + 404.html into dist/.`
 - Browser QA (`http://localhost:5173`, Desktop `1440×900` & Mobile `390×844`): Verified Footer navigation `/` → `/developers`, Contact `/contact` → `/developers`, all 4 exact GitHub URLs with `target="_blank"` & `rel="noopener noreferrer"`, **0** console errors, and **0** horizontal overflow (`Desktop maxRight: 1424.8px`, `Mobile maxRight: 375.2px`).
+
+---
+
+## Homepage Hero Upgrade — Real-Time Live Campus Snapshot Card (Completed)
+
+### 1. Summary
+Replaced the abstract dark conceptual wireframe graphic in `AtmosphericWindowVisual.tsx` with a real-time **Live Campus Snapshot** card pulling directly from `GET /v1/grounds` (lifted into `LandingPage.tsx` and shared with `LivePlatformPreview.tsx` so both sections use a single shared grounds query). Displays live active ground count, raw PM2.5 range (`µg/m³`), High/Medium confidence summary, clickable live ground rows (`µg/m³` + decoupled `ConfidenceBadge` + station distance + observation age), and an honest plain-English 3-pillar summary fallback whenever the API is offline (zero fabricated data).
+
+### 2. Files Modified
+- `frontend/src/components/home/AtmosphericWindowVisual.tsx`
+- `frontend/src/components/home/LivePlatformPreview.tsx`
+- `frontend/src/pages/LandingPage.tsx`
+- `frontend/walkthrough.md`
+
+### 3. Verification
+- `npm.cmd run typecheck` (`tsc --noEmit`): **0 errors**
+- `npm.cmd run lint` (`eslint .`): **0 errors, 0 warnings**
+- `npm.cmd run build` (`vite build && node scripts/copy-spa-routes.mjs`): **✓ built in 6.07s**, `Copied SPA entry HTML for 14 routes + 404.html into dist/.`
+- Browser QA (`http://localhost:5173/`, Desktop `1440×900` & Mobile `390×844`): Verified live Hero snapshot (`4 Active`, `PM2.5 Range 38.6–69.1 µg/m³`, `High / Med Conf. 4 / 4 Grounds`, all 4 live ground rows clickable to `/recommendations`), **0** console errors, **0** failed network requests, and **0** horizontal overflow (`Desktop maxRight: 1424.8px`, `Mobile maxRight: 375.2px`).

@@ -6,7 +6,7 @@ import {
   LayoutDashboard,
   MapPin,
 } from "lucide-react";
-import { useGrounds } from "../../hooks/useGrounds";
+import type { GroundItem } from "../../types/api";
 import {
   formatDistanceKm,
   formatPm25,
@@ -19,14 +19,21 @@ import { SourceTypeBadge } from "../common/SourceTypeBadge";
 import { VerdictBadge } from "../common/VerdictBadge";
 import { LoadingCard } from "../common/StateCard";
 
+interface LivePlatformPreviewProps {
+  grounds: GroundItem[];
+  loading: boolean;
+}
+
 /**
  * Real live-API platform preview section on the Homepage.
  * Reuses actual domain components and /v1/grounds data — zero fabricated screenshots
  * or invented air-quality numbers.
  */
-export function LivePlatformPreview() {
-  const groundsQuery = useGrounds();
-  const previewGrounds = (groundsQuery.data?.grounds ?? []).slice(0, 3);
+export function LivePlatformPreview({
+  grounds,
+  loading,
+}: LivePlatformPreviewProps) {
+  const previewGrounds = grounds.slice(0, 3);
 
   return (
     <section className="space-y-6">
@@ -53,11 +60,11 @@ export function LivePlatformPreview() {
         </Link>
       </div>
 
-      {groundsQuery.loading && !groundsQuery.data && (
+      {loading && previewGrounds.length === 0 && (
         <LoadingCard message="Loading live campus preview from /v1/grounds..." />
       )}
 
-      {groundsQuery.data && previewGrounds.length > 0 && (
+      {previewGrounds.length > 0 && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {previewGrounds.map((ground) => {
             const snap = ground.latestSnapshot;
@@ -165,7 +172,7 @@ export function LivePlatformPreview() {
       )}
 
       {/* Honest live-preview fallback when API is offline locally or 0 grounds exist */}
-      {!groundsQuery.loading && previewGrounds.length === 0 && (
+      {!loading && previewGrounds.length === 0 && (
         <div className="rounded-xl border border-stone-border bg-surface p-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Link
