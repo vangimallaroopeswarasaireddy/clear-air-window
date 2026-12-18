@@ -34,21 +34,21 @@ export function OverviewStats({ grounds, generatedAtUtc }: OverviewStatsProps) {
       value: String(totalGrounds),
       helper: "Campus grounds loaded from API",
       icon: MapPin,
-      accent: "text-teal-700 bg-teal-50",
+      accent: "border-sage-200 bg-sage-50 text-forest-800",
     },
     {
       label: "PM2.5 Range (Raw)",
       value: pm25RangeLabel,
       helper: "Across grounds with estimates",
       icon: Activity,
-      accent: "text-sky-700 bg-sky-50",
+      accent: "border-sky-border bg-sky-tint text-sky-accent",
     },
     {
       label: "High / Medium Confidence",
       value: `${highOrMediumCount} / ${totalGrounds}`,
       helper: "Confidence score ≥ 50 (evidence axis)",
       icon: ShieldCheck,
-      accent: "text-emerald-700 bg-emerald-50",
+      accent: "border-sage-200 bg-sage-100 text-forest-900",
     },
     {
       label: "Fresh Readings (≤ 60m)",
@@ -57,7 +57,7 @@ export function OverviewStats({ grounds, generatedAtUtc }: OverviewStatsProps) {
         ? `Snapshot: ${formatIstDateTime(generatedAtUtc)}`
         : "Awaiting live snapshot",
       icon: Clock,
-      accent: "text-slate-700 bg-slate-100",
+      accent: "border-stone-border bg-surface-muted text-ink-700",
     },
   ];
 
@@ -68,22 +68,22 @@ export function OverviewStats({ grounds, generatedAtUtc }: OverviewStatsProps) {
         return (
           <div
             key={card.label}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+            className="rounded-xl border border-stone-border bg-surface p-4 shadow-[0_1px_2px_rgba(20,58,47,0.04)]"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-500">
                 {card.label}
               </span>
               <span
-                className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.accent}`}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg border ${card.accent}`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2 text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+            <p className="font-mono mt-2.5 text-xl font-semibold tracking-tight text-ink-900 tabular-nums">
               {card.value}
             </p>
-            <p className="mt-1 text-xs text-slate-500">{card.helper}</p>
+            <p className="mt-1 text-xs text-ink-500">{card.helper}</p>
           </div>
         );
       })}

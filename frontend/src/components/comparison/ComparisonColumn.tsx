@@ -1,11 +1,5 @@
 import { Link } from "react-router-dom";
-import {
-  Award,
-  CalendarClock,
-  Clock,
-  Compass,
-  MapPin,
-} from "lucide-react";
+import { Award, CalendarClock, Clock, Compass, MapPin } from "lucide-react";
 import type { CompareGroundEntry } from "../../types/api";
 import type { GroundWindowsEntry } from "../../hooks/useGroundWindowsMap";
 import {
@@ -40,44 +34,44 @@ export function ComparisonColumn({
 
   return (
     <article
-      className={`flex flex-col justify-between rounded-xl border bg-white p-5 shadow-xs ${
-        isWinner ? "border-emerald-400 ring-1 ring-emerald-300" : "border-slate-200"
+      className={`flex flex-col justify-between rounded-xl border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] ${
+        isWinner
+          ? "border-forest-700 ring-1 ring-forest-700/35"
+          : "border-stone-border"
       }`}
     >
       <div className="space-y-4">
         {/* Header */}
-        <div className="space-y-2 border-b border-slate-100 pb-3.5">
+        <div className="space-y-2 border-b border-stone-border pb-3.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="font-display text-base font-bold text-ink-900">
                 {entry.groundName}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-500">
                 {entry.city} ·{" "}
                 <span className="font-mono text-[11px]">{entry.groundId}</span>
               </p>
             </div>
             {isWinner && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+              <span className="inline-flex items-center gap-1 rounded-md border border-sage-200 bg-sage-100 px-2.5 py-0.5 text-xs font-semibold text-forest-900">
                 <Award className="h-3.5 w-3.5" aria-hidden="true" />
                 More Favourable
               </span>
             )}
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">
-            {entry.reason}
-          </p>
+          <p className="text-xs leading-relaxed text-ink-600">{entry.reason}</p>
         </div>
 
         {/* Axis 1: PM2.5 Concentration & Indicative CPCB */}
-        <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3.5">
+        <div className="rounded-lg border border-stone-border bg-canvas/75 p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
               Estimated PM2.5
             </span>
             <SourceTypeBadge sourceType={entry.sourceType} />
           </div>
-          <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <p className="font-mono mt-1.5 text-2xl font-semibold tracking-tight text-ink-900 tabular-nums">
             {formatPm25(entry.estimatedPm25)}
           </p>
           <div className="mt-2">
@@ -86,9 +80,9 @@ export function ComparisonColumn({
         </div>
 
         {/* Axis 2: Data Confidence & Factor Breakdown Bars */}
-        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3.5">
+        <div className="space-y-3 rounded-lg border border-stone-border bg-surface p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
               Data Confidence
             </span>
             <ConfidenceBadge
@@ -103,13 +97,13 @@ export function ComparisonColumn({
         </div>
 
         {/* Station Distance & Freshness */}
-        <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50/60 p-3 text-xs">
+        <div className="space-y-2 rounded-lg border border-stone-border/75 bg-surface-muted/45 p-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 font-medium text-slate-700">
-              <MapPin className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 font-medium text-ink-700">
+              <MapPin className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
               Nearest Station:
             </span>
-            <span className="font-semibold text-slate-900 tabular-nums">
+            <span className="font-mono font-semibold text-ink-900 tabular-nums">
               {nearestContributor
                 ? formatDistanceKm(nearestContributor.distanceKm)
                 : "No station linked"}
@@ -117,34 +111,34 @@ export function ComparisonColumn({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium text-slate-700">Freshness:</span>
+            <span className="font-medium text-ink-700">Freshness:</span>
             <FreshnessBadge tier={entry.freshnessTier} />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-1 text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-ink-600">
             <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+              <Clock className="h-3 w-3 text-ink-500" aria-hidden="true" />
               Observed:
             </span>
-            <span className="tabular-nums text-slate-800">
+            <span className="font-mono text-[11px] text-ink-900 tabular-nums">
               {formatIstDateTime(entry.observedAtUtc)} ({entry.lastReportedAgo})
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-ink-500">
             <span>Ingested:</span>
-            <span className="tabular-nums">
+            <span className="font-mono tabular-nums">
               {formatIstDateTime(entry.ingestedAtUtc)}
             </span>
           </div>
         </div>
 
         {/* Forecast Slot Comparison */}
-        <div className="rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 text-xs">
+        <div className="rounded-lg border border-sky-border bg-sky-tint/45 p-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 font-semibold text-indigo-950">
+            <span className="inline-flex items-center gap-1 font-semibold text-ink-900">
               <CalendarClock
-                className="h-3.5 w-3.5 text-indigo-700"
+                className="h-3.5 w-3.5 text-sky-accent"
                 aria-hidden="true"
               />
               Best 2-Hr Forecast
@@ -152,19 +146,22 @@ export function ComparisonColumn({
             <SourceTypeBadge sourceType="model_forecast" />
           </div>
           {windowsEntry?.loading ? (
-            <p className="mt-1.5 text-slate-500">Loading CAMS forecast...</p>
+            <p className="mt-1.5 text-ink-500">Loading CAMS forecast...</p>
           ) : bestSlot ? (
             <div className="mt-1.5 space-y-1">
-              <p className="font-semibold text-slate-900 tabular-nums">
+              <p className="font-mono font-semibold text-ink-900 tabular-nums">
                 {formatIstTimeRange(bestSlot.slotStartUtc, bestSlot.slotEndUtc)}
               </p>
-              <p className="text-slate-700 tabular-nums">
-                Mean PM2.5: <strong>{formatPm25(bestSlot.meanPm25)}</strong> ·{" "}
-                {bestSlot.indicativeCpcbBand.band}
+              <p className="text-ink-700 tabular-nums">
+                Mean PM2.5:{" "}
+                <strong className="font-mono">
+                  {formatPm25(bestSlot.meanPm25)}
+                </strong>{" "}
+                · {bestSlot.indicativeCpcbBand.band}
               </p>
             </div>
           ) : (
-            <p className="mt-1.5 text-slate-600">
+            <p className="mt-1.5 text-ink-600">
               No CAMS forecast slots stored yet.
             </p>
           )}
@@ -173,20 +170,20 @@ export function ComparisonColumn({
         {/* Contributor Stations Summary */}
         {entry.contributors.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
               Contributing Stations ({entry.contributors.length})
             </p>
             <div className="space-y-1">
               {entry.contributors.slice(0, 3).map((c) => (
                 <div
                   key={c.stationId}
-                  className="flex flex-wrap items-center justify-between gap-1 rounded border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700"
+                  className="flex flex-wrap items-center justify-between gap-1 rounded border border-stone-border/75 bg-canvas/70 px-2.5 py-1.5 text-[11px] text-ink-700"
                 >
                   <span className="font-medium">
                     {c.stationName || c.stationId}
                     {c.simulatedStale ? " (Simulated Stale)" : ""}
                   </span>
-                  <span className="tabular-nums text-slate-600">
+                  <span className="font-mono text-ink-600 tabular-nums">
                     {formatDistanceKm(c.distanceKm)} ·{" "}
                     {formatAgeMinutes(c.ageMins)} ·{" "}
                     {formatWeightPercent(c.weightShare)} wt
@@ -199,7 +196,7 @@ export function ComparisonColumn({
 
         {/* Ground Disclosures */}
         {entry.disclosures.length > 0 && (
-          <ul className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600">
+          <ul className="space-y-1 rounded-lg border border-stone-border bg-canvas/70 p-2.5 text-[11px] text-ink-600">
             {entry.disclosures.map((d, idx) => (
               <li key={`${entry.groundId}-disc-${idx}`}>• {d}</li>
             ))}
@@ -207,10 +204,10 @@ export function ComparisonColumn({
         )}
       </div>
 
-      <div className="mt-4 border-t border-slate-100 pt-3">
+      <div className="mt-4 border-t border-stone-border pt-3">
         <Link
           to={`/recommendations?${auditLinkQuery}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-900 hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-accent hover:underline"
         >
           <Compass className="h-3.5 w-3.5" aria-hidden="true" />
           Open Full Recommendation Audit Trail

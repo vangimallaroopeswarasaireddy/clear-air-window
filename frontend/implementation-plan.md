@@ -258,3 +258,96 @@ Each phase ends at a **Step Gate** where work stops, results are verified, `fron
 | **Phase 3: Ground Comparison (Hero Screen) & Recommendation Details** | Build `ComparisonPage` (`/compare`) with 2–4 ground selector, side-by-side cards, `P/F/M/R/D_pen` factor breakdown bars, active hard caps, and stateless simulation controls (`+4 hrs` / offline station) + `RecommendationPage` (`/recommendations`) with full audit trail and station weights table. | Complete core hackathon demo flow verified with simulation toggling and desktop/mobile checks. |
 | **Phase 4: Interactive Map (Leaflet) & Analytics (Recharts)** | Build `MapPage` (`/map`) with verified ground & station markers, km distance connectors, popups, and legend + `AnalyticsPage` (`/analytics`) with real-history trend chart (honest empty state when no history), CAMS hourly forecast chart, and ground comparison chart. | Interactive geospatial and chart views verified for rendering and mobile responsiveness. |
 | **Phase 5: Methodology, Admin Operations & Final Polish** | Build `MethodologyPage` (`/methodology`) and `AdminPage` (`/admin` — health, `X-Admin-Key` session, ingestion status, ground CRUD), perform full end-to-end QA across all 8 routes at `1440px` and `390px`, confirm AWS Amplify SPA routing readiness (`frontend/public/_redirects` or Amplify rewrite note), and finalize `frontend/walkthrough.md`. | Production-ready frontend passing TypeScript, ESLint, Vite build, and full desktop/mobile browser checks. |
+
+
+---
+
+# Part II — Premium UI/UX Redesign & Branding Plan (v2)
+
+> **Status:** Phase 1 Complete · Phase 2 (Branding & Design System) Already Built & Verified · **Paused Before Phase 3 (Shared Layout) Awaiting Approval & Verified Developer Profile URL**
+> **Scope:** Strictly inside `frontend/` on branch `feat/ui` — zero backend, infrastructure, or API contract changes.
+
+---
+
+## 10. Existing Frontend Architecture Analysis & Identified Design Problems
+
+### What Already Exists and Works (Preserved 100%)
+- **Stack:** React 19, TypeScript 5.8 (`strict: true`, zero `any`), Vite 6, Tailwind CSS v4, React Router v7, Recharts, Leaflet / React-Leaflet, Lucide React, Fetch API.
+- **Live AWS Integration (`ap-southeast-2`):** `src/lib/api.ts` + `src/types/api.ts` wired to `VITE_API_BASE_URL` (no hardcoded URLs), serving live OpenAQ station observations, Open-Meteo CAMS forecasts, stateless simulation parameters (`staleStationIds`, `ageOffsetMins`), and admin CRUD (`X-Admin-Key` held strictly in React state / opt-in `sessionStorage`).
+- **Existing 8 Operational Pages:** `/`, `/dashboard`, `/compare`, `/map`, `/analytics`, `/recommendations`, `/methodology`, `/admin`.
+- **Amplify Gen 3 Static Routing:** `frontend/scripts/copy-spa-routes.mjs` emits per-route `dist/<route>/index.html` + `dist/404.html` so deep links and page refreshes return `200 OK` on `https://clear-air-window-axt9ih.amplify.app`.
+
+### Design Weaknesses Identified
+1. **Generic AI-template appearance:** Original UI relied on default Tailwind `slate`/`teal` styling, unstyled fallback system fonts, and a generic `Sparkles` pill badge in the hero.
+2. **Basic placeholder logo:** Original icon lacked an architectural clear-window / atmospheric identity and light/dark brand variants.
+3. **Crowded navigation & missing product pages:** All 7 operational tools sat directly in the top bar with no dedicated **Home**, **Features**, **About Us**, or **Contact & Support** storytelling flow.
+4. **Incomplete footer & missing legal pages:** Footer lacked the brand logo, copyright line, GitHub Repository & Developer Profile links, and the required **PLATFORM / LEGAL / CONNECT** structure; `/terms`, `/privacy`, and `/credits` did not exist.
+5. **Homepage depth:** Needed a calm, structured 8-section editorial homepage featuring a real live-API preview component instead of generic cards.
+
+---
+
+## 11. Brand Identity, Original Logo & Design System (Completed in Phase 2)
+
+- **Brand Personality:** Trustworthy, transparent, scientific yet human-centered, restrained, and production-ready.
+- **Original Logo Concept (`BrandLogo.tsx`, `src/assets/logo.svg`, `public/favicon.svg`, plus `public/logo.svg` in Phase 3):** An architectural square window frame opening onto a calm atmospheric horizon with a subtle clearing sun disc and two rising airflow contours, paired with a geometric `Clear Air Window` wordmark that adapts cleanly to light and dark surfaces.
+- **Color Palette & Tokens (`src/index.css`):**
+  - Primary Forest: `#0F2A22` (`forest-950`), `#143A2F` (`forest-900`), `#174035` (`forest-800`), `#1F5445` (`forest-700`)
+  - Muted Botanical Green: `#4A7566` (`sage-600`), `#CADCD3` (`sage-200`), `#E6EFEA` (`sage-100`), `#F2F7F4` (`sage-50`)
+  - Warm Off-White & Surfaces: `#F6F5F0` (`canvas`), `#FFFFFF` (`surface`), `#EFECE4` (`surface-muted`), `#E0DDD4` (`stone-border`), `#CBC6BA` (`stone-strong`)
+  - Charcoal Ink: `#18201D` (`ink-900`), `#34403C` (`ink-700`), `#4A5652` (`ink-600`), `#687570` (`ink-500`)
+  - Restrained Atmospheric Blue Accent: `#245B7A` (`sky-accent`), `#EAF2F7` (`sky-tint`), `#C1D6E4` (`sky-border`)
+  - Semantic states: Sage/Emerald (success), Amber (warning / simulation banner), Rose (error), with strictly decoupled styling between Air Quality (`Indicative CPCB`) and Evidence (`ConfidenceBadge`).
+- **Typography (`index.html` + `index.css`):** `Plus Jakarta Sans` (display headings), `DM Sans` (readable body), `IBM Plex Mono` (`tabular-nums` for sensor readings, distances, coordinates, and timestamps).
+- **Reusable Primitives:** `Button` / `ButtonLink` (`Button.tsx` + `buttonStyles.ts`), `Card` (`Card.tsx`), `BrandLogo`, upgraded `PageHeader`, `StateCard`, and all domain badges with `:focus-visible` outlines and `prefers-reduced-motion` support.
+
+---
+
+## 12. Navigation, Homepage, Page Architecture & Footer Structure
+
+### Main Navigation & Workspace Bar
+- **Main Top Navbar (`Navbar.tsx`):** `<BrandLogo />` on left → **Home (`/`) · Features (`/features`) · About Us (`/about`) · Contact & Support (`/contact`)** → Primary CTA **Explore Dashboard (`/dashboard`)** + accessible mobile drawer containing both main navigation and live workspace shortcuts.
+- **Workspace Sub-Navigation (`WorkspaceNav.tsx`):** Appears cleanly on operational product routes (`/dashboard`, `/compare`, `/map`, `/analytics`, `/recommendations`, `/methodology`, `/admin`) so all 7 existing live tools remain 1 click away without crowding the public header.
+
+### Complete 8-Section Homepage (`/`)
+1. **Hero:** `"Find the Right Window for Every Outdoor Moment."`, concise description, **Explore Dashboard** + **Discover How It Works** CTAs, and an original architectural environmental-window visual (no chatbot styling).
+2. **Platform Overview:** 4 structured blocks — Understand Air Quality, Compare Campus Grounds, Explore Environmental Trends, Discover Activity Windows.
+3. **How It Works:** Clean 4-step workflow (Collect observations → Evaluate freshness & confidence → Analyze ground conditions & forecasts → Present activity-window insights).
+4. **Why Clear Air Window?:** Confidence-aware insights, ground-specific data, observation freshness, transparent recommendations, human-readable presentation.
+5. **Features Preview:** Real live-API campus preview widget powered by `useGrounds()` (shows live grounds when connected or an honest status state — zero fabricated screenshots or readings).
+6. **Data Transparency:** Clear explanation distinguishing Air-Quality Category (`µg/m³` + indicative India CPCB), Data Confidence (`0–100`), and Observation Freshness (`observedAtUtc` vs `ingestedAtUtc`).
+7. **Call to Action:** Clear invitation to launch the live Dashboard or Ground Comparison.
+8. **Professional Footer:** Consistent across all pages.
+
+### Complete 14-Route Architecture (All Added to `copy-spa-routes.mjs`)
+- **Public Product & Trust Pages:** `/` (`LandingPage`), `/features` (`FeaturesPage`), `/about` (`AboutPage`), `/contact` (`ContactPage` — genuine support links + FAQ, zero fake contact form), `/terms` (`TermsPage`), `/privacy` (`PrivacyPage`), `/credits` (`PhotoCreditsPage`).
+- **Preserved & Restyled Live Workspace Pages:** `/dashboard`, `/compare`, `/map`, `/analytics`, `/recommendations`, `/methodology`, `/admin`.
+
+### Professional 3-Column Dark-Forest Footer (`Footer.tsx`)
+- Brand `<BrandLogo variant="dark" />`, concise platform description, upstream attribution line (OpenAQ, Open-Meteo CAMS, OpenStreetMap, India CPCB), and copyright notice.
+- **PLATFORM:** Home (`/`) · Features (`/features`) · About Us (`/about`) · Contact & Support (`/contact`)
+- **LEGAL:** Terms & Conditions (`/terms`) · Privacy Policy (`/privacy`) · Photo Credits (`/credits`)
+- **CONNECT:** GitHub Repository (`https://github.com/vangimallaroopeswarasaireddy/clear-air-window`) · Developer Profile *(verified URL required from Phani)*
+
+---
+
+## 13. API Preservation, Accessibility, Responsiveness & Testing Strategy
+
+- **API Preservation:** Zero changes to `src/types/api.ts`, `src/lib/api.ts`, `VITE_API_BASE_URL`, error handling, or `X-Admin-Key` session handling.
+- **Accessibility:** Semantic landmarks (`header`, `nav`, `main`, `footer`), skip-to-content link, `aria-expanded` / `aria-current` states, WCAG AA contrast on both light warm-stone and dark forest surfaces, keyboard focus rings, and `prefers-reduced-motion`.
+- **Responsive Design:** Verified across Desktop (`1440px`), Tablet (`768px`), and Mobile (`390px`) with zero horizontal overflow and responsive Recharts/Leaflet/table containers.
+- **Testing:** `npm run typecheck`, `npm run lint`, `npm run build` (plus `copy-spa-routes.mjs` output check), and browser verification of all 14 routes, all navbar/footer/external links, logo navigation, live API states, and zero console errors.
+
+---
+
+## 14. 8-Phase Redesign Roadmap (With Approval Gates)
+
+| Phase | Scope | Status |
+| :--- | :--- | :--- |
+| **Phase 1 — Project Analysis** | Inspect repo, identify weaknesses, prepare `frontend/implementation-plan.md`, identify missing verified links. | **Completed** |
+| **Phase 2 — Branding** | Original SVG logo (`BrandLogo`, `logo.svg`, `favicon.svg`), forest/warm-stone color tokens, typography, reusable `Button`/`Card`/badge primitives. | **Completed & Verified** (`0` TS/ESLint/build errors) |
+| **Phase 3 — Shared Layout** | Copy `public/logo.svg`, redesign `Navbar` (`Home`, `Features`, `About Us`, `Contact & Support` + `Explore Dashboard`), add `WorkspaceNav`, build 3-column dark-forest `Footer` (`PLATFORM`, `LEGAL`, `CONNECT`), update `AppShell` with skip-link. | **Next — Awaiting Approval & Verified Developer Profile URL** |
+| **Phase 4 — Homepage** | Build complete 8-section editorial homepage with real live-API preview component and original environmental visual. | Pending |
+| **Phase 5 — Information & Legal Pages** | Build `FeaturesPage`, `AboutPage`, `ContactPage` (FAQ + verified support channels, no fake form), `TermsPage`, `PrivacyPage`, `PhotoCreditsPage`, wire routes in `App.tsx` & `copy-spa-routes.mjs`. | Pending |
+| **Phase 6 — Product Dashboard & Workspace Upgrade** | Restyle Dashboard, Comparison, Map, Analytics, Recommendations, Methodology, and Admin pages into the new forest/warm-stone visual system while keeping 100% of API features working. | Pending |
+| **Phase 7 — Responsiveness & Accessibility** | Test Desktop (`1440px`), Tablet (`768px`), and Mobile (`390px`), keyboard navigation, contrast, focus states, and overflow across all 14 routes. | Pending |
+| **Phase 8 — Final Testing & Documentation** | Final `typecheck`, `lint`, `build`, browser & live API verification, complete `frontend/walkthrough.md`, and Windows CMD push instructions. | Pending |

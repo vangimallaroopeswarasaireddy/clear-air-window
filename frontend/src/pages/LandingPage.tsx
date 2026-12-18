@@ -1,77 +1,120 @@
 import { Link } from "react-router-dom";
 import {
-  Activity,
   ArrowRight,
-  CheckCircle2,
+  BarChart3,
+  CalendarClock,
+  Check,
   Clock,
-  CloudSun,
   Compass,
-  FlaskConical,
   GitCompare,
   Layers,
   MapPin,
   Radio,
   Scale,
   ShieldCheck,
-  Sparkles,
+  Wind,
 } from "lucide-react";
-import { getApiBaseUrl, getHealth, isApiConfigured } from "../lib/api";
+import { getHealth, isApiConfigured } from "../lib/api";
 import { useApiResource } from "../hooks/useApiResource";
 import { formatIstDateTime } from "../lib/format";
+import { ButtonLink } from "../components/common/Button";
 import { ConfidenceBadge } from "../components/common/ConfidenceBadge";
 import { CpcbBandBadge } from "../components/common/CpcbBandBadge";
 import { FreshnessBadge } from "../components/common/FreshnessBadge";
-import { SourceTypeBadge } from "../components/common/SourceTypeBadge";
-import { VerdictBadge } from "../components/common/VerdictBadge";
+import { AtmosphericWindowVisual } from "../components/home/AtmosphericWindowVisual";
+import { LivePlatformPreview } from "../components/home/LivePlatformPreview";
 
-const FEATURES = [
+const OVERVIEW_BLOCKS = [
   {
-    icon: ShieldCheck,
-    title: "Decoupled Data Confidence (0–100)",
+    icon: Wind,
+    title: "Understand Air Quality",
     description:
-      "Every ground is scored on two separate axes: estimated PM2.5 (µg/m³) and monitoring evidence confidence. High pollution near a fresh station still gets High confidence — never conflated.",
+      "Lead with raw PM2.5 concentrations in µg/m³ alongside indicative India CPCB bands and exact sensor observation timestamps.",
+    to: "/dashboard",
+    cta: "Open Dashboard",
   },
   {
-    icon: Clock,
-    title: "Stale-vs-Fresh Trap Protection",
+    icon: GitCompare,
+    title: "Compare Campus Grounds",
     description:
-      "Piecewise proximity and freshness curves plus strict hard caps prevent an hours-old or distant low reading from misleadingly beating a nearby, current monitoring station.",
+      "Evaluate 2 to 4 outdoor grounds side by side across pollution concentration, station proximity, freshness, and factor breakdowns.",
+    to: "/compare",
+    cta: "Compare Grounds",
   },
   {
-    icon: CloudSun,
-    title: "Ranked 2-Hour Practice Windows",
+    icon: BarChart3,
+    title: "Explore Environmental Trends",
     description:
-      "Hourly Open-Meteo CAMS Global forecasts (~45 km grid) surface favourable 2-hour windows while always labelling model forecasts separately from physical ground stations.",
+      "Review real ingested station history without synthetic backfill alongside Open-Meteo CAMS hourly forecast trajectories.",
+    to: "/analytics",
+    cta: "View Analytics",
   },
   {
-    icon: FlaskConical,
-    title: "Non-Destructive Live Simulation",
+    icon: CalendarClock,
+    title: "Discover Activity Windows",
     description:
-      "Simulate +4 hour stale readings or offline stations via stateless query parameters and watch confidence breakdowns and verdicts recalculate live without altering stored records.",
+      "Inspect ranked 2-hour forecast practice slots and a complete audit trail explaining every evidence-framed recommendation.",
+    to: "/recommendations",
+    cta: "Inspect Audit Trail",
   },
 ] as const;
 
-const HOW_IT_WORKS_STEPS = [
+const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Scheduled Data Ingestion",
-    description:
-      "AWS EventBridge triggers a Python Lambda pipeline to fetch OpenAQ v3 ground-station observations and Open-Meteo CAMS forecasts into DynamoDB while preserving both observedAtUtc and ingestedAtUtc.",
     icon: Radio,
+    title: "Collect environmental observations",
+    description:
+      "A scheduled AWS pipeline collects ground-station readings from OpenAQ v3 and hourly forecasts from Open-Meteo CAMS Global.",
   },
   {
     step: "02",
-    title: "Decoupled Confidence & PM2.5 Scoring",
+    icon: ShieldCheck,
+    title: "Evaluate data freshness and confidence",
     description:
-      "A pure-Python scoring engine weights valid nearby stations for PM2.5 (µg/m³) and independently evaluates Proximity (35), Freshness (35), Completeness (15), Reliability (15), and Disagreement Penalty (-15).",
-    icon: Layers,
+      "Each ground is scored independently on station proximity, observation age, pollutant completeness, source type, and station agreement.",
   },
   {
     step: "03",
-    title: "Fair Ground & Time-Slot Decision",
+    icon: Layers,
+    title: "Analyze ground conditions and forecasts",
     description:
-      "Compare 2–4 campus grounds side by side, inspect station connectors on the Leaflet map, review the audit trail, and act on evidence-framed verdicts instead of a single opaque AQI badge.",
+      "Distance- and recency-weighted PM2.5 estimates are paired with hourly CAMS windows while preserving strict source separation.",
+  },
+  {
+    step: "04",
     icon: Compass,
+    title: "Present understandable activity-window insights",
+    description:
+      "View clear evidence-framed verdicts, station weights, and missing-data disclosures so captains can make informed outdoor decisions.",
+  },
+] as const;
+
+const WHY_POINTS = [
+  {
+    title: "Confidence-aware insights",
+    detail:
+      "Separates how polluted the air appears from how trustworthy the monitoring evidence actually is.",
+  },
+  {
+    title: "Ground-specific information",
+    detail:
+      "Computes exact Haversine distances from each campus ground to surrounding OpenAQ stations rather than using a single city-wide average.",
+  },
+  {
+    title: "Observation freshness upfront",
+    detail:
+      "Always displays when the physical sensor last measured (observedAtUtc) separately from when the platform retrieved it (ingestedAtUtc).",
+  },
+  {
+    title: "Transparent recommendations",
+    detail:
+      "Surfaces every confidence point breakdown, active hard cap, station weight share, and missing-data disclosure.",
+  },
+  {
+    title: "Easy-to-understand environmental data",
+    detail:
+      "Built for real outdoor planners and students — clear language, raw µg/m³ units, and honest evidence-framed guidance.",
   },
 ] as const;
 
@@ -80,309 +123,341 @@ export function LandingPage() {
   const health = useApiResource((signal) => getHealth(signal), [], configured);
 
   return (
-    <div className="space-y-14 pb-4">
-      {/* Hero Section */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>AWS-Powered Environmental Intelligence</span>
-            </div>
+    <div className="space-y-20 py-2 sm:py-4">
+      {/* Section 1 — Hero */}
+      <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="space-y-6 lg:col-span-7">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-forest-700">
+            Environmental Intelligence for Campus Outdoor Planning
+          </p>
 
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              Choose the Right Window for Outdoor Activities
-            </h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
+            Find the Right Window for Every Outdoor Moment.
+          </h1>
 
-            <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-              Built for campus cricket captains and outdoor planners during
-              winter smog. Clear Air Window pairs raw particulate concentrations
-              (µg/m³) with an explicit monitoring confidence score so you know
-              both what the air looks like and how much evidence backs it.
-            </p>
+          <p className="max-w-xl text-base leading-relaxed text-ink-600 sm:text-[17px]">
+            Clear Air Window helps you understand campus air quality, compare
+            outdoor locations, and identify more suitable times for outdoor
+            activities using environmental data and confidence-aware insights.
+          </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to="/dashboard"
-                className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800"
-              >
-                Explore Dashboard
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <a
-                href="#how-it-works"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Learn How It Works
-              </a>
-              <Link
-                to="/compare"
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-teal-800 transition hover:bg-teal-50"
-              >
-                <GitCompare className="h-4 w-4" aria-hidden="true" />
-                Compare Grounds
-              </Link>
-            </div>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <ButtonLink to="/dashboard" variant="primary" size="lg">
+              <span>Explore Dashboard</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </ButtonLink>
+            <a
+              href="#how-it-works"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-stone-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink-900 transition-colors hover:bg-surface-muted/70"
+            >
+              Discover How It Works
+            </a>
+          </div>
 
-            {/* Subtle live API readiness pill */}
-            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-slate-500">
-              {configured && health.data ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Live API Connected ({health.data.region} ·{" "}
-                  {health.data.storageBackend})
-                  {health.data.lastIngestUtc
-                    ? ` · Last ingest ${formatIstDateTime(health.data.lastIngestUtc)}`
-                    : ""}
-                </span>
-              ) : configured && health.loading ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600">
-                  <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                  Checking API at {getApiBaseUrl()}...
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600">
-                  <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                  API Endpoint:{" "}
-                  {configured ? getApiBaseUrl() : "Set VITE_API_BASE_URL in .env.local"}
-                </span>
+          {/* Quiet, factual live status indicator when backend responds */}
+          {configured && health.data && (
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 text-xs text-ink-500">
+              <span className="inline-flex items-center gap-1.5 font-medium text-forest-800">
+                <span
+                  className="h-2 w-2 rounded-full bg-forest-600"
+                  aria-hidden="true"
+                />
+                Live AWS API Connected
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono">{health.data.region}</span>
+              {health.data.lastIngestUtc && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    Latest ingest {formatIstDateTime(health.data.lastIngestUtc)}
+                  </span>
+                </>
               )}
             </div>
-          </div>
+          )}
+        </div>
 
-          {/* Conceptual Stale-vs-Fresh Explainer Card (Explicitly Labelled Illustrative) */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 lg:col-span-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Why Confidence Matters
-              </h2>
-              <span className="rounded bg-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
-                Concept Example
-              </span>
-            </div>
-            <p className="mb-4 text-xs leading-relaxed text-slate-600">
-              A naive “lowest number wins” app picks an outdated, distant
-              sensor. Clear Air Window evaluates both axes separately:
-            </p>
-
-            <div className="space-y-3">
-              <div className="rounded-lg border border-slate-200 bg-white p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-900">
-                    Case A: Nearby Fresh Monitor
-                  </span>
-                  <ConfidenceBadge band="HIGH" />
-                </div>
-                <p className="mt-1.5 text-xs text-slate-600">
-                  Station ~1 km away, reported minutes ago →{" "}
-                  <strong className="text-slate-800">High confidence</strong>{" "}
-                  even when PM2.5 is elevated.
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <FreshnessBadge tier="VERY_FRESH" />
-                  <SourceTypeBadge sourceType="ground_station" />
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-amber-200 bg-white p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-900">
-                    Case B: Distant Hours-Old Reading
-                  </span>
-                  <ConfidenceBadge band="LOW" />
-                </div>
-                <p className="mt-1.5 text-xs text-slate-600">
-                  Station far away or &gt;6 hours old →{" "}
-                  <strong className="text-slate-800">Low confidence</strong>{" "}
-                  hard-capped so stale numbers never masquerade as reliable.
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <FreshnessBadge tier="STALE" />
-                  <VerdictBadge verdict="CAUTION" label="Caution: verify first" />
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="lg:col-span-5">
+          <AtmosphericWindowVisual />
         </div>
       </section>
 
-      {/* Feature Cards */}
-      <section className="space-y-5">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Platform Capabilities
+      {/* Section 2 — Platform Overview */}
+      <section className="space-y-8 border-t border-stone-border pt-14">
+        <div className="max-w-2xl space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-forest-700">
+            Platform Overview
           </p>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Designed for Fair, Evidence-Backed Decisions
+          <h2 className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
+            Everything Needed to Evaluate Outdoor Conditions Fairly
           </h2>
+          <p className="text-sm leading-relaxed text-ink-600">
+            Designed around the real challenge campus cricket teams face during
+            winter smog: deciding between grounds whose nearest sensors vary
+            widely in distance and recency.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((feature) => {
-            const Icon = feature.icon;
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {OVERVIEW_BLOCKS.map((item) => {
+            const Icon = item.icon;
             return (
               <article
-                key={feature.title}
-                className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-teal-200"
+                key={item.title}
+                className="flex flex-col justify-between rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] transition-colors hover:border-sage-600/60"
               >
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                <div className="space-y-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-sage-200 bg-sage-50 text-forest-800">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-ink-900">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-ink-600">
+                    {item.description}
+                  </p>
                 </div>
-                <h3 className="text-sm font-bold text-slate-900">
-                  {feature.title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  {feature.description}
-                </p>
+
+                <Link
+                  to={item.to}
+                  className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-forest-800 hover:text-forest-900 hover:underline"
+                >
+                  <span>{item.cta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
               </article>
             );
           })}
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* Section 3 — How It Works */}
       <section
         id="how-it-works"
-        className="scroll-mt-20 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+        className="scroll-mt-24 space-y-8 rounded-2xl border border-stone-border bg-surface p-6 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-10"
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-forest-700">
               How It Works
             </p>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              From Sensor Readings to Transparent Recommendations
+            <h2 className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
+              Four Transparent Steps From Sensor to Decision
             </h2>
           </div>
           <Link
             to="/methodology"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800 hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest-800 hover:underline"
           >
-            Read full scoring formulas
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            Read full methodology
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {HOW_IT_WORKS_STEPS.map((item) => {
+        <ol className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {WORKFLOW_STEPS.map((item) => {
             const Icon = item.icon;
             return (
-              <div
+              <li
                 key={item.step}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-5"
+                className="rounded-xl border border-stone-border bg-canvas/70 p-5"
               >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-teal-700">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold text-forest-700">
                     STEP {item.step}
                   </span>
-                  <Icon className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                  <Icon
+                    className="h-4 w-4 text-sage-600"
+                    aria-hidden="true"
+                  />
                 </div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="font-display mt-3 text-sm font-bold text-ink-900">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                <p className="mt-2 text-xs leading-relaxed text-ink-600">
                   {item.description}
                 </p>
-              </div>
+              </li>
             );
           })}
+        </ol>
+      </section>
+
+      {/* Section 4 — Why Clear Air Window? */}
+      <section className="grid grid-cols-1 gap-8 border-t border-stone-border pt-14 lg:grid-cols-12 lg:gap-12">
+        <div className="space-y-4 lg:col-span-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-forest-700">
+            Why Clear Air Window?
+          </p>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
+            Built to Avoid the Stale-Data Trap
+          </h2>
+          <p className="text-sm leading-relaxed text-ink-600">
+            Standard air-quality apps flatten patchy monitoring networks into a
+            single colour badge. When one campus ground sits beside a fresh
+            reference monitor and another depends on a distant reading from
+            hours ago, a simple “lowest number wins” rule misleads decision
+            makers.
+          </p>
+          <div className="pt-2">
+            <ButtonLink to="/about" variant="secondary" size="md">
+              Read About the Project
+            </ButtonLink>
+          </div>
+        </div>
+
+        <div className="divide-y divide-stone-border rounded-xl border border-stone-border bg-surface lg:col-span-7">
+          {WHY_POINTS.map((point) => (
+            <div key={point.title} className="flex items-start gap-3.5 p-4 sm:p-5">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-sage-100 text-forest-800">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="font-display text-sm font-bold text-ink-900">
+                  {point.title}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-600">
+                  {point.detail}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Data Transparency Section */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-2 lg:col-span-5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-700">
-              <Scale className="h-4 w-4" aria-hidden="true" />
-              <span>Data Transparency</span>
-            </div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">
-              Honest Sources, Scales &amp; Timestamps
-            </h2>
-            <p className="text-sm leading-relaxed text-slate-600">
-              Clear Air Window never fabricates historical curves, hides stale
-              observations, or declares any outdoor ground “medically safe.”
-              Every screen surfaces the exact provenance behind each figure.
+      {/* Section 5 — Platform Features Preview (Real Live Components) */}
+      <div className="border-t border-stone-border pt-14">
+        <LivePlatformPreview />
+      </div>
+
+      {/* Section 6 — Data Transparency */}
+      <section className="space-y-8 border-t border-stone-border pt-14">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sky-accent">
+              Data Transparency
             </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Link
-                to="/map"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                <MapPin className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-                Inspect Station Map
-              </Link>
-              <Link
-                to="/methodology"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Methodology &amp; Limits
-              </Link>
-            </div>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
+              Three Distinct Signals, Never Conflated
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-600">
+              Every card separates particulate concentration, evidence quality,
+              and measurement age — and never claims an outdoor ground or window
+              is medically safe.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-7">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800">
-                Ground Stations vs. Forecasts
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Physical readings come from OpenAQ v3 stations. Hourly forecasts
-                come from Open-Meteo CAMS Global (~45 km grid) and are always
-                tagged as{" "}
-                <code className="font-mono text-[11px]">model_forecast</code> or{" "}
-                <code className="font-mono text-[11px]">model_fallback</code>.
-              </p>
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink to="/map" variant="secondary" size="sm">
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              Inspect Station Map
+            </ButtonLink>
+            <ButtonLink to="/methodology" variant="ghost" size="sm">
+              Methodology &amp; Limits
+            </ButtonLink>
+          </div>
+        </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800">
-                India CPCB Scale Honesty
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <article className="space-y-3 rounded-xl border border-stone-border bg-surface p-5">
+            <div className="flex items-center gap-2 text-ink-900">
+              <Scale className="h-4 w-4 text-forest-800" aria-hidden="true" />
+              <h3 className="font-display text-sm font-bold">
+                1. Air-Quality Category
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Raw µg/m³ leads every card. Short-interval CPCB badges are
-                always labelled indicative (official CPCB NAQI requires 24-hr
-                PM2.5/PM10 averages) and never mixed with US EPA AQI.
-              </p>
-              <div className="mt-2">
-                <CpcbBandBadge
-                  cpcb={{
-                    band: "Indicative Only",
-                    aqiRange: "N/A",
-                    scale: "INDIA_CPCB_INDICATIVE",
-                    isIndicativeEstimate: true,
-                    disclaimer:
-                      "Short-interval indicative CPCB band estimate; official NAQI uses 24-hour averages.",
-                  }}
-                />
-              </div>
             </div>
+            <p className="text-xs leading-relaxed text-ink-600">
+              Raw PM2.5 in <strong>µg/m³</strong> leads every reading. Any
+              short-interval CPCB category badge is explicitly labelled{" "}
+              <em>indicative</em> (official India CPCB NAQI requires 24-hour
+              averages) and never mixed with US EPA AQI.
+            </p>
+            <CpcbBandBadge
+              cpcb={{
+                band: "Indicative Only",
+                aqiRange: "N/A",
+                scale: "INDIA_CPCB_INDICATIVE",
+                isIndicativeEstimate: true,
+                disclaimer:
+                  "Indicative CPCB band estimate on short-interval readings.",
+              }}
+            />
+          </article>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800">
-                Separate Timestamps
+          <article className="space-y-3 rounded-xl border border-stone-border bg-surface p-5">
+            <div className="flex items-center gap-2 text-ink-900">
+              <ShieldCheck
+                className="h-4 w-4 text-sky-accent"
+                aria-hidden="true"
+              />
+              <h3 className="font-display text-sm font-bold">
+                2. Data Confidence (0–100)
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Every observation preserves{" "}
-                <code className="font-mono text-[11px]">observedAtUtc</code>{" "}
-                (when the sensor measured) separately from{" "}
-                <code className="font-mono text-[11px]">ingestedAtUtc</code>{" "}
-                (when our AWS pipeline fetched it).
-              </p>
             </div>
+            <p className="text-xs leading-relaxed text-ink-600">
+              Measures how much reliable monitoring evidence supports an
+              estimate (proximity, freshness, completeness, station type, and
+              station agreement) — completely independent of pollution severity.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <ConfidenceBadge band="HIGH" />
+              <ConfidenceBadge band="LOW" />
+            </div>
+          </article>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800">
-                Evidence-Framed Guidance
+          <article className="space-y-3 rounded-xl border border-stone-border bg-surface p-5">
+            <div className="flex items-center gap-2 text-ink-900">
+              <Clock className="h-4 w-4 text-forest-800" aria-hidden="true" />
+              <h3 className="font-display text-sm font-bold">
+                3. Observation Freshness &amp; Source
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Verdicts state whether a ground is{" "}
-                <em>“More favourable based on available evidence”</em>, requires
-                caution, or has insufficient data — never a health or safety
-                claim.
-              </p>
             </div>
+            <p className="text-xs leading-relaxed text-ink-600">
+              Preserves <code className="font-mono">observedAtUtc</code>{" "}
+              separately from <code className="font-mono">ingestedAtUtc</code>,
+              and labels Open-Meteo CAMS (~45 km grid) explicitly as{" "}
+              <code className="font-mono">model_forecast</code> or{" "}
+              <code className="font-mono">model_fallback</code>.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <FreshnessBadge tier="VERY_FRESH" />
+              <FreshnessBadge tier="STALE" />
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* Section 7 — Call to Action */}
+      <section className="rounded-2xl border border-forest-800 bg-forest-900 px-6 py-10 text-white sm:px-10 sm:py-12">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-2">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-sage-200">
+              Start Exploring
+            </p>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Check Live Campus Conditions and Confidence Scores
+            </h2>
+            <p className="text-sm leading-relaxed text-sage-200/90">
+              Open the dashboard to inspect current observations, compare 2–4
+              grounds side by side, or test the +4 hour stale-data simulation.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-forest-950 transition hover:bg-sage-100"
+            >
+              <span>Explore Dashboard</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/features"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-sage-200/40 bg-forest-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-forest-700"
+            >
+              Explore All Features
+            </Link>
           </div>
         </div>
       </section>

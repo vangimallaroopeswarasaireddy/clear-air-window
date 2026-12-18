@@ -12,7 +12,7 @@ const VERDICT_CONFIG: Record<
 > = {
   MORE_FAVOURABLE: {
     fallbackLabel: "More favourable based on available evidence",
-    classes: "bg-emerald-50 text-emerald-900 border-emerald-200",
+    classes: "bg-sage-100 text-forest-900 border-sage-200",
     icon: CheckCircle2,
   },
   CAUTION: {
@@ -22,7 +22,7 @@ const VERDICT_CONFIG: Record<
   },
   INSUFFICIENT: {
     fallbackLabel: "Insufficient reliable data",
-    classes: "bg-slate-100 text-slate-800 border-slate-300",
+    classes: "bg-surface-muted text-ink-700 border-stone-strong",
     icon: HelpCircle,
   },
 };

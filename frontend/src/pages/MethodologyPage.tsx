@@ -153,64 +153,64 @@ export function MethodologyPage() {
       />
 
       {/* 1. Data Sources */}
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-          <BookOpen className="h-4 w-4 text-teal-700" aria-hidden="true" />
-          <h2 className="text-base font-bold text-slate-900">
+      <section className="space-y-4 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
+        <div className="flex items-center gap-2 border-b border-stone-border pb-3">
+          <BookOpen className="h-4 w-4 text-forest-800" aria-hidden="true" />
+          <h2 className="font-display text-base font-bold text-ink-900">
             1. Verified Data Sources &amp; Provenance
           </h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <article className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs">
+          <article className="space-y-2.5 rounded-xl border border-stone-border bg-canvas/75 p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                <Radio className="h-4 w-4 text-teal-700" aria-hidden="true" />
+              <h3 className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-ink-900">
+                <Radio className="h-4 w-4 text-forest-800" aria-hidden="true" />
                 OpenAQ API v3
               </h3>
               <SourceTypeBadge sourceType="ground_station" />
             </div>
-            <p className="leading-relaxed text-slate-600">
+            <p className="leading-relaxed text-ink-600">
               Primary source for physical ground-station observations (
-              <code className="font-mono text-[11px]">
+              <code className="font-mono text-[11px] text-ink-900">
                 https://api.openaq.org/v3
               </code>
               , authenticated server-side with{" "}
-              <code className="font-mono text-[11px]">X-API-Key</code>). Polled
+              <code className="font-mono text-[11px] text-ink-900">X-API-Key</code>). Polled
               centrally via a scheduled AWS Lambda function (never per user
               request) within the free General tier (60 req/min, 2,000 req/hr),
               respecting HTTP 429 and{" "}
-              <code className="font-mono text-[11px]">x-ratelimit-*</code>{" "}
+              <code className="font-mono text-[11px] text-ink-900">x-ratelimit-*</code>{" "}
               headers.
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-ink-500">
               Upstream station owners are preserved and attributed per record.
             </p>
           </article>
 
-          <article className="space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 text-xs">
+          <article className="space-y-2.5 rounded-xl border border-sky-border bg-sky-tint/55 p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+              <h3 className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-ink-900">
                 <CloudSun
-                  className="h-4 w-4 text-indigo-700"
+                  className="h-4 w-4 text-sky-accent"
                   aria-hidden="true"
                 />
                 Open-Meteo Air Quality API (CAMS Global)
               </h3>
               <SourceTypeBadge sourceType="model_forecast" />
             </div>
-            <p className="leading-relaxed text-slate-700">
+            <p className="leading-relaxed text-ink-700">
               Used for hourly practice-window forecasts and gap-fill fallback
               when no ground station sits within 50 km. Backed by Copernicus{" "}
-              <strong>CAMS Global</strong> atmospheric composition forecasts (
-              <code className="font-mono text-[11px]">0.4°</code> resolution,{" "}
-              <strong>~45 km grid</strong>, updated every 12 hours, non-commercial
+              <strong className="font-semibold text-ink-900">CAMS Global</strong> atmospheric composition forecasts (
+              <code className="font-mono text-[11px] text-ink-900">0.4°</code> resolution,{" "}
+              <strong className="font-semibold text-ink-900">~45 km grid</strong>, updated every 12 hours, non-commercial
               Open-Access tier).
             </p>
-            <p className="rounded border border-indigo-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-indigo-950">
+            <p className="rounded-lg border border-sky-border bg-surface px-3 py-2 text-[11px] font-semibold text-ink-900">
               Important: Open-Meteo CAMS forecasts are always tagged{" "}
-              <code className="font-mono">model_forecast</code> or{" "}
-              <code className="font-mono">model_fallback</code> — never
+              <code className="font-mono text-sky-accent">model_forecast</code> or{" "}
+              <code className="font-mono text-sky-accent">model_fallback</code> — never
               presented as a local ground station.
             </p>
           </article>
@@ -219,43 +219,43 @@ export function MethodologyPage() {
 
       {/* 2. PM2.5 Weighting & Freshness */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-          <h2 className="text-base font-bold text-slate-900">
+        <div className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
+          <h2 className="font-display text-base font-bold text-ink-900">
             2. PM2.5 Measurements &amp; Weighted Estimate
           </h2>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-ink-600">
             Every card leads with raw particulate concentrations in{" "}
-            <strong>µg/m³</strong> rather than an opaque composite AQI number.
+            <strong className="font-semibold text-ink-900">µg/m³</strong> rather than an opaque composite AQI number.
             Distances are computed using the Haversine formula (Earth radius{" "}
-            <code className="font-mono">R = 6371.0088 km</code>). Over valid,
-            non-expired stations (<code className="font-mono">age ≤ 360 min</code>
-            , <code className="font-mono">pm25 ≠ null</code>):
+            <code className="font-mono text-ink-900">R = 6371.0088 km</code>). Over valid,
+            non-expired stations (<code className="font-mono text-ink-900">age ≤ 360 min</code>
+            , <code className="font-mono text-ink-900">pm25 ≠ null</code>):
           </p>
-          <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-3.5 text-xs text-teal-200">
+          <pre className="overflow-x-auto rounded-lg border border-forest-800 bg-forest-950 p-3.5 font-mono text-xs text-sage-100">
 {`w_i = (1 / (d_i + 0.5)^2) * exp(-age_min_i / 120)
 estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
           </pre>
-          <p className="text-xs text-slate-600">
-            Normalized weighting shares (<code className="font-mono">w_i / sum(w_i)</code>)
+          <p className="text-xs leading-relaxed text-ink-600">
+            Normalized weighting shares (<code className="font-mono text-ink-900">w_i / sum(w_i)</code>)
             are shown transparently in the Recommendation Audit Trail and are{" "}
-            <strong>never</strong> fed into the confidence score.
+            <strong className="font-semibold text-ink-900">never</strong> fed into the confidence score.
           </p>
         </div>
 
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        <div className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-teal-700" aria-hidden="true" />
-            <h2 className="text-base font-bold text-slate-900">
+            <Clock className="h-4 w-4 text-forest-800" aria-hidden="true" />
+            <h2 className="font-display text-base font-bold text-ink-900">
               3. Observation Freshness &amp; Timestamps
             </h2>
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-ink-600">
             Every observation strictly stores and displays{" "}
-            <code className="font-mono">observedAtUtc</code> (when the physical
+            <code className="font-mono text-ink-900">observedAtUtc</code> (when the physical
             sensor recorded the sample) separately from{" "}
-            <code className="font-mono">ingestedAtUtc</code> (when our AWS
+            <code className="font-mono text-ink-900">ingestedAtUtc</code> (when our AWS
             ingestor fetched it). Freshness depends strictly on{" "}
-            <code className="font-mono">observedAtUtc</code>:
+            <code className="font-mono text-ink-900">observedAtUtc</code>:
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <FreshnessBadge tier="VERY_FRESH" />
@@ -264,60 +264,60 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
             <FreshnessBadge tier="STALE" />
             <FreshnessBadge tier="EXPIRED" />
           </div>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs leading-relaxed text-ink-600">
             Timestamps more than 5 minutes in the future are flagged and receive{" "}
-            <code className="font-mono">F = 0</code> so clock-skewed feeds
+            <code className="font-mono text-ink-900">F = 0</code> so clock-skewed feeds
             cannot inflate confidence.
           </p>
         </div>
       </section>
 
       {/* 4. India CPCB Categories */}
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-          <Scale className="h-4 w-4 text-sky-700" aria-hidden="true" />
-          <h2 className="text-base font-bold text-slate-900">
+      <section className="space-y-4 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
+        <div className="flex items-center gap-2 border-b border-stone-border pb-3">
+          <Scale className="h-4 w-4 text-sky-accent" aria-hidden="true" />
+          <h2 className="font-display text-base font-bold text-ink-900">
             4. India CPCB National AQI Reference (Strict Scale Separation)
           </h2>
         </div>
 
-        <p className="text-xs leading-relaxed text-slate-600">
+        <p className="text-xs leading-relaxed text-ink-600">
           India’s Central Pollution Control Board (CPCB) defines six bands
           capped at 500, officially computed from{" "}
-          <strong>24-hour averages</strong> for PM2.5, PM10, NO₂, SO₂, NH₃, and
-          Pb (<strong>8-hour averages</strong> for CO and O₃), requiring ≥3
+          <strong className="font-semibold text-ink-900">24-hour averages</strong> for PM2.5, PM10, NO₂, SO₂, NH₃, and
+          Pb (<strong className="font-semibold text-ink-900">8-hour averages</strong> for CO and O₃), requiring ≥3
           pollutants (including PM2.5 or PM10) and ≥16 hours of data. Therefore,
           every CPCB category badge on short-interval readings in this platform
           is explicitly labelled an{" "}
-          <strong>indicative CPCB band estimate</strong>.
+          <strong className="font-semibold text-ink-900">indicative CPCB band estimate</strong>.
         </p>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-            <thead className="bg-slate-50 font-semibold uppercase tracking-wide text-slate-600">
+        <div className="overflow-x-auto rounded-lg border border-stone-border">
+          <table className="min-w-full divide-y divide-stone-border text-left text-xs">
+            <thead className="bg-canvas font-semibold uppercase tracking-wide text-ink-500">
               <tr>
-                <th className="px-3 py-2.5">CPCB Band</th>
-                <th className="px-3 py-2.5">AQI Range</th>
-                <th className="px-3 py-2.5">PM2.5 (24 h, µg/m³)</th>
-                <th className="px-3 py-2.5">PM10 (24 h, µg/m³)</th>
+                <th className="px-3.5 py-2.5">CPCB Band</th>
+                <th className="px-3.5 py-2.5">AQI Range</th>
+                <th className="px-3.5 py-2.5">PM2.5 (24 h, µg/m³)</th>
+                <th className="px-3.5 py-2.5">PM10 (24 h, µg/m³)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">
               {CPCB_TABLE.map((row) => (
-                <tr key={row.band}>
-                  <td className="px-3 py-2 font-semibold text-slate-900">
+                <tr key={row.band} className="transition-colors hover:bg-canvas/60">
+                  <td className="px-3.5 py-2.5 font-semibold text-ink-900">
                     {row.band}
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{row.aqi}</td>
-                  <td className="px-3 py-2 tabular-nums">{row.pm25}</td>
-                  <td className="px-3 py-2 tabular-nums">{row.pm10}</td>
+                  <td className="px-3.5 py-2.5 font-mono tabular-nums">{row.aqi}</td>
+                  <td className="px-3.5 py-2.5 font-mono tabular-nums">{row.pm25}</td>
+                  <td className="px-3.5 py-2.5 font-mono tabular-nums">{row.pm10}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
+        <div className="rounded-lg border border-amber-300 bg-amber-50/75 p-3.5 text-xs leading-relaxed text-amber-950">
           <strong>Why India CPCB and US EPA AQI are never mixed:</strong> Under
           the May 2024 US EPA update, US “Good” ends at 9.0 µg/m³ (24-hr PM2.5)
           versus CPCB’s 30 µg/m³. A 24-hr PM2.5 of 50 µg/m³ maps to{" "}
@@ -327,14 +327,14 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
       </section>
 
       {/* 5. Confidence Scoring & Hard Caps */}
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <section className="space-y-4 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-border pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck
-              className="h-4 w-4 text-emerald-700"
+              className="h-4 w-4 text-forest-800"
               aria-hidden="true"
             />
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="font-display text-base font-bold text-ink-900">
               5. Decoupled Confidence Score (0–100)
             </h2>
           </div>
@@ -346,42 +346,42 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
           </div>
         </div>
 
-        <p className="text-xs leading-relaxed text-slate-600">
+        <p className="text-xs leading-relaxed text-ink-600">
           The Confidence Score is an{" "}
-          <strong>interpretable heuristic data-quality indicator</strong>, not a
+          <strong className="font-semibold text-ink-900">interpretable heuristic data-quality indicator</strong>, not a
           calibrated statistical probability and not a health/safety score.
-          Bands: <code className="font-mono">HIGH (75–100)</code> ·{" "}
-          <code className="font-mono">MEDIUM (50–74)</code> ·{" "}
-          <code className="font-mono">LOW (25–49)</code> ·{" "}
-          <code className="font-mono">INSUFFICIENT (0–24)</code>.
+          Bands: <code className="font-mono text-ink-900">HIGH (75–100)</code> ·{" "}
+          <code className="font-mono text-ink-900">MEDIUM (50–74)</code> ·{" "}
+          <code className="font-mono text-ink-900">LOW (25–49)</code> ·{" "}
+          <code className="font-mono text-ink-900">INSUFFICIENT (0–24)</code>.
         </p>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-            <thead className="bg-slate-50 font-semibold uppercase tracking-wide text-slate-600">
+        <div className="overflow-x-auto rounded-lg border border-stone-border">
+          <table className="min-w-full divide-y divide-stone-border text-left text-xs">
+            <thead className="bg-canvas font-semibold uppercase tracking-wide text-ink-500">
               <tr>
-                <th className="px-3 py-2.5">Factor</th>
-                <th className="px-3 py-2.5 whitespace-nowrap">Max Points</th>
-                <th className="px-3 py-2.5">Rule / Formula</th>
+                <th className="px-3.5 py-2.5">Factor</th>
+                <th className="px-3.5 py-2.5 whitespace-nowrap">Max Points</th>
+                <th className="px-3.5 py-2.5">Rule / Formula</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">
               {SCORING_FACTORS.map((item) => (
-                <tr key={item.factor}>
-                  <td className="px-3 py-2.5 font-semibold whitespace-nowrap text-slate-900">
+                <tr key={item.factor} className="transition-colors hover:bg-canvas/60">
+                  <td className="px-3.5 py-2.5 font-semibold whitespace-nowrap text-ink-900">
                     {item.factor}
                   </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">
+                  <td className="px-3.5 py-2.5 font-mono whitespace-nowrap tabular-nums">
                     {item.max}
                   </td>
-                  <td className="px-3 py-2.5 leading-relaxed">{item.rule}</td>
+                  <td className="px-3.5 py-2.5 leading-relaxed">{item.rule}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
+        <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/60 p-4">
           <h3 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-950">
             <AlertOctagon className="h-4 w-4 text-amber-700" aria-hidden="true" />
             Hard-Cap Guardrails (Prevent False Confidence)
@@ -397,36 +397,36 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
 
         <div className="space-y-2 pt-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-ink-600">
               Analytical Unit-Test Vectors (Reference Only)
             </h3>
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+            <span className="rounded-md border border-stone-border bg-canvas px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-600">
               Specification Examples — Not Live Readings
             </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-              <thead className="bg-slate-50 font-semibold text-slate-600">
+          <div className="overflow-x-auto rounded-lg border border-stone-border">
+            <table className="min-w-full divide-y divide-stone-border text-left text-xs">
+              <thead className="bg-canvas font-semibold text-ink-500">
                 <tr>
-                  <th className="px-3 py-2">Scenario</th>
-                  <th className="px-2 py-2">P</th>
-                  <th className="px-2 py-2">F</th>
-                  <th className="px-2 py-2">M</th>
-                  <th className="px-2 py-2">R</th>
-                  <th className="px-2 py-2">D_pen</th>
-                  <th className="px-3 py-2">Final (Band)</th>
+                  <th className="px-3.5 py-2.5">Scenario</th>
+                  <th className="px-2.5 py-2.5">P</th>
+                  <th className="px-2.5 py-2.5">F</th>
+                  <th className="px-2.5 py-2.5">M</th>
+                  <th className="px-2.5 py-2.5">R</th>
+                  <th className="px-2.5 py-2.5">D_pen</th>
+                  <th className="px-3.5 py-2.5">Final (Band)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700 tabular-nums">
+              <tbody className="divide-y divide-stone-border/70 bg-surface font-mono text-ink-700 tabular-nums">
                 {TEST_VECTORS.map((v) => (
-                  <tr key={v.scenario}>
-                    <td className="px-3 py-2">{v.scenario}</td>
-                    <td className="px-2 py-2">{v.p}</td>
-                    <td className="px-2 py-2">{v.f}</td>
-                    <td className="px-2 py-2">{v.m}</td>
-                    <td className="px-2 py-2">{v.r}</td>
-                    <td className="px-2 py-2">{v.dpen}</td>
-                    <td className="px-3 py-2 font-semibold whitespace-nowrap text-slate-900">
+                  <tr key={v.scenario} className="transition-colors hover:bg-canvas/60">
+                    <td className="px-3.5 py-2 font-sans">{v.scenario}</td>
+                    <td className="px-2.5 py-2">{v.p}</td>
+                    <td className="px-2.5 py-2">{v.f}</td>
+                    <td className="px-2.5 py-2">{v.m}</td>
+                    <td className="px-2.5 py-2">{v.r}</td>
+                    <td className="px-2.5 py-2">{v.dpen}</td>
+                    <td className="px-3.5 py-2 font-sans font-semibold whitespace-nowrap text-ink-900">
                       {v.final}
                     </td>
                   </tr>
@@ -439,14 +439,14 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
 
       {/* 6. Verdicts & Limitations */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        <div className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
           <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4 text-teal-700" aria-hidden="true" />
-            <h2 className="text-base font-bold text-slate-900">
+            <Compass className="h-4 w-4 text-forest-800" aria-hidden="true" />
+            <h2 className="font-display text-base font-bold text-ink-900">
               6. Recommendation Verdicts
             </h2>
           </div>
-          <div className="space-y-3 text-xs text-slate-600">
+          <div className="space-y-3 text-xs text-ink-600">
             <div className="space-y-1">
               <VerdictBadge verdict="MORE_FAVOURABLE" />
               <p className="leading-relaxed">
@@ -468,44 +468,44 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
               <p className="leading-relaxed">
                 Confidence &lt;25, missing timestamp, missing both PM2.5 and
                 PM10, or upstream outage with no usable fallback (
-                <code className="font-mono">winnerGroundId = null</code>).
+                <code className="font-mono text-ink-900">winnerGroundId = null</code>).
               </p>
             </div>
           </div>
         </div>
 
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        <div className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
           <div className="flex items-center gap-2">
             <AlertTriangle
               className="h-4 w-4 text-amber-700"
               aria-hidden="true"
             />
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="font-display text-base font-bold text-ink-900">
               7. Known Limitations
             </h2>
           </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-600">
+          <ul className="space-y-2.5 text-xs leading-relaxed text-ink-600">
             <li>
-              • <strong>Uneven station coverage:</strong> OpenAQ reference
+              • <strong className="font-semibold text-ink-900">Uneven station coverage:</strong> OpenAQ reference
               station density varies significantly across Indian cities and
               towns.
             </li>
             <li>
-              • <strong>Coarse forecast grid:</strong> Open-Meteo’s ~45 km CAMS
+              • <strong className="font-semibold text-ink-900">Coarse forecast grid:</strong> Open-Meteo’s ~45 km CAMS
               Global grid smooths hyper-local spikes (such as nearby traffic,
               dust, or construction next to a ground).
             </li>
             <li>
-              • <strong>Heuristic weights:</strong> Confidence weights are
+              • <strong className="font-semibold text-ink-900">Heuristic weights:</strong> Confidence weights are
               transparent heuristics designed for interpretability rather than
               statistically calibrated probabilities.
             </li>
             <li>
-              • <strong>Short-interval readings:</strong> Real-time or hourly
+              • <strong className="font-semibold text-ink-900">Short-interval readings:</strong> Real-time or hourly
               readings are not official 24-hour CPCB National AQI averages.
             </li>
             <li>
-              • <strong>No medical advice:</strong> Clear Air Window never
+              • <strong className="font-semibold text-ink-900">No medical advice:</strong> Clear Air Window never
               declares any outdoor ground or time slot medically safe or
               healthy.
             </li>

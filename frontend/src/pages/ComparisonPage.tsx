@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Compass, Info, PlusCircle, RefreshCw } from "lucide-react";
 import { compareGrounds } from "../lib/api";
 import { formatIstDateTime } from "../lib/format";
@@ -7,6 +7,7 @@ import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
 import { useGroundWindowsMap } from "../hooks/useGroundWindowsMap";
 import type { ContributorStation } from "../types/api";
+import { Button, ButtonLink } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { SimulationBanner } from "../components/common/SimulationBanner";
 import { VerdictBadge } from "../components/common/VerdictBadge";
@@ -61,7 +62,6 @@ export function ComparisonPage() {
     [searchParams],
   );
 
-  // Auto-select first 2–3 active grounds when none are in URL yet
   useEffect(() => {
     if (selectedIds.length === 0 && allGrounds.length >= 2) {
       const defaults = allGrounds.slice(0, Math.min(3, allGrounds.length));
@@ -206,36 +206,35 @@ export function ComparisonPage() {
         actions={
           <>
             {canCompare && (
-              <Link
+              <ButtonLink
                 to={`/recommendations?${auditLinkQuery}`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
+                variant="primary"
+                size="sm"
               >
                 <Compass className="h-4 w-4" aria-hidden="true" />
-                View Audit Trail
-              </Link>
+                <span>View Audit Trail</span>
+              </ButtonLink>
             )}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 groundsQuery.refetch();
                 compareQuery.refetch();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Refresh
-            </button>
+              <span>Refresh</span>
+            </Button>
           </>
         }
       />
 
-      {/* Simulation Active Banner */}
       <SimulationBanner
         simulation={compareQuery.data?.simulation ?? localSimFallback}
         onReset={handleResetSimulation}
       />
 
-      {/* Simulation Controls (Always Accessible for Judges / Demo) */}
       <SimulationControls
         ageOffsetMins={ageOffsetMins}
         onAgeOffsetChange={(mins) => updateParams({ ageOffsetMins: mins })}
@@ -245,7 +244,6 @@ export function ComparisonPage() {
         onReset={handleResetSimulation}
       />
 
-      {/* Grounds List Loading / Error */}
       {groundsQuery.loading && !groundsQuery.data && (
         <LoadingCard message="Loading available campus grounds from /v1/grounds..." />
       )}
@@ -263,13 +261,10 @@ export function ComparisonPage() {
           title="At least 2 active grounds are required for comparison"
           description={`Currently ${allGrounds.length} active ground is registered in the backend. Add or seed at least 2 campus grounds via Admin & Operations to run a side-by-side /v1/compare analysis.`}
           action={
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
-            >
+            <ButtonLink to="/admin" variant="primary" size="sm">
               <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              Manage Grounds in Admin
-            </Link>
+              <span>Manage Grounds in Admin</span>
+            </ButtonLink>
           }
         />
       )}
@@ -298,8 +293,7 @@ export function ComparisonPage() {
 
           {canCompare && compareQuery.data && (
             <>
-              {/* Recommendation Explanation & Verdict Summary */}
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+              <section className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <VerdictBadge
@@ -307,22 +301,22 @@ export function ComparisonPage() {
                       label={compareQuery.data.verdictLabel}
                     />
                     {winnerGroundName && (
-                      <span className="text-sm font-bold text-slate-900">
+                      <span className="font-display text-sm font-bold text-ink-900">
                         Leading Ground: {winnerGroundName}
                       </span>
                     )}
                   </div>
-                  <span className="text-xs text-slate-500 tabular-nums">
+                  <span className="font-mono text-xs text-ink-500 tabular-nums">
                     Evaluated: {formatIstDateTime(compareQuery.data.generatedAtUtc)}
                   </span>
                 </div>
 
-                <p className="text-sm leading-relaxed text-slate-700">
+                <p className="text-sm leading-relaxed text-ink-700">
                   {compareQuery.data.summaryReason}
                 </p>
 
                 {compareQuery.data.missingDataDisclosures.length > 0 && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950">
+                  <div className="rounded-lg border border-amber-300 bg-amber-50/75 p-3 text-xs text-amber-950">
                     <p className="font-semibold">Missing-Data Disclosures:</p>
                     <ul className="mt-1 space-y-0.5">
                       {compareQuery.data.missingDataDisclosures.map(
@@ -334,16 +328,15 @@ export function ComparisonPage() {
                   </div>
                 )}
 
-                <div className="flex items-start gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+                <div className="flex items-start gap-2 border-t border-stone-border pt-2.5 text-xs text-ink-500">
                   <Info
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-700"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-accent"
                     aria-hidden="true"
                   />
                   <span>{compareQuery.data.cpcbNote}</span>
                 </div>
               </section>
 
-              {/* Side-by-Side Ground Comparison Grid */}
               <div className={`grid gap-5 ${gridColsClass}`}>
                 {compareQuery.data.grounds.map((entry) => (
                   <ComparisonColumn

@@ -20,54 +20,54 @@ export function AuditTrailPanel({
   );
 
   return (
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-      <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-        <ClipboardList className="h-4 w-4 text-teal-700" aria-hidden="true" />
-        <h2 className="text-base font-bold text-slate-900">
+    <section className="space-y-4 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-6">
+      <div className="flex items-center gap-2 border-b border-stone-border pb-3">
+        <ClipboardList className="h-4 w-4 text-forest-800" aria-hidden="true" />
+        <h2 className="font-display text-base font-bold text-ink-900">
           Recommendation Audit Trail
         </h2>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Decision Metadata */}
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-4 text-xs">
-          <h3 className="font-bold uppercase tracking-wide text-slate-700">
+        <div className="space-y-2.5 rounded-lg border border-stone-border bg-canvas/75 p-4 text-xs">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-ink-600">
             Evaluation Metadata
           </h3>
-          <dl className="space-y-1.5 text-slate-700">
+          <dl className="space-y-1.5 text-ink-700">
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Verdict Code:</dt>
-              <dd className="font-mono font-semibold text-slate-900">
+              <dt className="text-ink-500">Verdict Code:</dt>
+              <dd className="font-mono font-semibold text-ink-900">
                 {recommendation.verdict}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Winner Ground ID:</dt>
-              <dd className="font-mono font-semibold text-slate-900">
+              <dt className="text-ink-500">Winner Ground ID:</dt>
+              <dd className="font-mono font-semibold text-ink-900">
                 {recommendation.winnerGroundId ?? "null (no clear winner)"}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Grounds Evaluated:</dt>
-              <dd className="font-mono text-slate-800">
+              <dt className="text-ink-500">Grounds Evaluated:</dt>
+              <dd className="text-right font-mono text-ink-700">
                 {recommendation.groundIds.join(", ")}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Simulation Active:</dt>
-              <dd className="font-mono text-slate-800">
+              <dt className="text-ink-500">Simulation Active:</dt>
+              <dd className="font-mono text-ink-700">
                 {String(recommendation.simulation.simulationActive)}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Generated (IST):</dt>
-              <dd className="tabular-nums">
+              <dt className="text-ink-500">Generated (IST):</dt>
+              <dd className="font-mono tabular-nums">
                 {formatIstDateTime(recommendation.generatedAtUtc)}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Generated (UTC):</dt>
-              <dd className="tabular-nums">
+              <dt className="text-ink-500">Generated (UTC):</dt>
+              <dd className="font-mono tabular-nums">
                 {formatUtcDateTime(recommendation.generatedAtUtc)}
               </dd>
             </div>
@@ -75,8 +75,8 @@ export function AuditTrailPanel({
         </div>
 
         {/* Disclosures & Hard Caps */}
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-4 text-xs">
-          <h3 className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-slate-700">
+        <div className="space-y-2.5 rounded-lg border border-stone-border bg-canvas/75 p-4 text-xs">
+          <h3 className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-600">
             <FileWarning className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
             <span>Disclosures &amp; Active Guardrails</span>
           </h3>
@@ -93,7 +93,7 @@ export function AuditTrailPanel({
               </ul>
             </div>
           ) : (
-            <p className="text-slate-600">
+            <p className="text-ink-600">
               No hard-cap guardrails triggered on evaluated grounds.
             </p>
           )}
@@ -101,10 +101,10 @@ export function AuditTrailPanel({
           {(recommendation.missingDataDisclosures.length > 0 ||
             perGroundDisclosures.length > 0) && (
             <div className="space-y-1 pt-1">
-              <p className="font-semibold text-slate-800">
+              <p className="font-semibold text-ink-900">
                 Data Completeness Disclosures:
               </p>
-              <ul className="space-y-0.5 text-slate-600">
+              <ul className="space-y-0.5 text-ink-600">
                 {recommendation.missingDataDisclosures.map((d, idx) => (
                   <li key={`miss-${idx}`}>• {d}</li>
                 ))}
@@ -118,13 +118,13 @@ export function AuditTrailPanel({
       </div>
 
       {/* Methodology & Model Grid Notes */}
-      <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50/60 p-3.5 text-xs text-sky-950">
-        <div className="flex items-center gap-1.5 font-semibold">
-          <Scale className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+      <div className="space-y-1.5 rounded-lg border border-sky-border bg-sky-tint/55 p-4 text-xs text-ink-700">
+        <div className="flex items-center gap-1.5 font-semibold text-ink-900">
+          <Scale className="h-3.5 w-3.5 text-sky-accent" aria-hidden="true" />
           <span>Regulatory Scale &amp; Model Provenance Notes</span>
         </div>
-        <p>{recommendation.cpcbMethodologyNote}</p>
-        {modelNotice && <p className="text-sky-900">{modelNotice}</p>}
+        <p className="leading-relaxed">{recommendation.cpcbMethodologyNote}</p>
+        {modelNotice && <p className="leading-relaxed text-ink-600">{modelNotice}</p>}
       </div>
     </section>
   );
