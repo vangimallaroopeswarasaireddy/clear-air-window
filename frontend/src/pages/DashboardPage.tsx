@@ -60,6 +60,13 @@ export function DashboardPage() {
 
   const windowsMap = useGroundWindowsMap(visibleGroundIds, windowsRefreshKey);
 
+  const isFiltered = selectedCity !== "" || selectedConfidence !== "ALL";
+
+  const handleClearFilters = () => {
+    setSelectedCity("");
+    setSelectedConfidence("ALL");
+  };
+
   const handleRefresh = () => {
     groundsQuery.refetch();
     setWindowsRefreshKey((prev) => prev + 1);
@@ -120,7 +127,9 @@ export function DashboardPage() {
       {groundsQuery.data && (
         <>
           <OverviewStats
-            grounds={allGrounds}
+            grounds={filteredGrounds}
+            totalRegisteredCount={allGrounds.length}
+            isFiltered={isFiltered}
             generatedAtUtc={groundsQuery.data.generatedAtUtc}
           />
 
@@ -130,6 +139,7 @@ export function DashboardPage() {
             onCityChange={setSelectedCity}
             selectedConfidence={selectedConfidence}
             onConfidenceChange={setSelectedConfidence}
+            onClearFilters={handleClearFilters}
             onRefresh={handleRefresh}
             refreshing={groundsQuery.loading}
           />
@@ -158,10 +168,7 @@ export function DashboardPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => {
-                    setSelectedCity("");
-                    setSelectedConfidence("ALL");
-                  }}
+                  onClick={handleClearFilters}
                 >
                   Clear All Filters
                 </Button>
@@ -170,8 +177,14 @@ export function DashboardPage() {
           ) : (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {filteredGrounds.map((ground, index) => {
-                const partner =
-                  filteredGrounds[(index + 1) % filteredGrounds.length];
+                const filteredPartner =
+                  filteredGrounds.length > 1
+                    ? filteredGrounds[(index + 1) % filteredGrounds.length]
+                    : undefined;
+                const fallbackPartner = allGrounds.find(
+                  (candidate) => candidate.groundId !== ground.groundId,
+                );
+                const partner = filteredPartner ?? fallbackPartner;
                 const comparePartnerId =
                   partner && partner.groundId !== ground.groundId
                     ? partner.groundId

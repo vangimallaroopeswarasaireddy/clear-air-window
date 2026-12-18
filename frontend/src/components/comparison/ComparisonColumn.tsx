@@ -29,7 +29,26 @@ export function ComparisonColumn({
   windowsEntry,
   auditLinkQuery,
 }: ComparisonColumnProps) {
-  const nearestContributor = entry.contributors[0] ?? null;
+  // Choose nearest active (non-simulated-stale, scored) contributor first so
+  // station-level stale simulations immediately reflect the active monitor distance.
+  const activeContributors = entry.contributors.filter(
+    (c) => !c.simulatedStale && c.weightShare > 0,
+  );
+  const nonStaleContributors = entry.contributors.filter(
+    (c) => !c.simulatedStale,
+  );
+  const nearestPool =
+    activeContributors.length > 0
+      ? activeContributors
+      : nonStaleContributors.length > 0
+        ? nonStaleContributors
+        : entry.contributors;
+  const nearestContributor =
+    nearestPool.length > 0
+      ? nearestPool.reduce((closest, candidate) =>
+          candidate.distanceKm < closest.distanceKm ? candidate : closest,
+        )
+      : null;
   const bestSlot = windowsEntry?.data?.rankedSlots?.[0] ?? null;
 
   return (
@@ -148,17 +167,19 @@ export function ComparisonColumn({
           {windowsEntry?.loading ? (
             <p className="mt-1.5 text-ink-500">Loading CAMS forecast...</p>
           ) : bestSlot ? (
-            <div className="mt-1.5 space-y-1">
+            <div className="mt-1.5 space-y-1.5">
               <p className="font-mono font-semibold text-ink-900 tabular-nums">
                 {formatIstTimeRange(bestSlot.slotStartUtc, bestSlot.slotEndUtc)}
               </p>
-              <p className="text-ink-700 tabular-nums">
-                Mean PM2.5:{" "}
-                <strong className="font-mono">
-                  {formatPm25(bestSlot.meanPm25)}
-                </strong>{" "}
-                · {bestSlot.indicativeCpcbBand.band}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-ink-700 tabular-nums">
+                <span>
+                  Mean PM2.5:{" "}
+                  <strong className="font-mono">
+                    {formatPm25(bestSlot.meanPm25)}
+                  </strong>
+                </span>
+                <CpcbBandBadge cpcb={bestSlot.indicativeCpcbBand} />
+              </div>
             </div>
           ) : (
             <p className="mt-1.5 text-ink-600">

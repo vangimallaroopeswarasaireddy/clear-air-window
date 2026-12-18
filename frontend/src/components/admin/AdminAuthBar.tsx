@@ -1,23 +1,37 @@
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, KeyRound, Lock, LogOut } from "lucide-react";
+import {
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  LogOut,
+} from "lucide-react";
 import { Button } from "../common/Button";
 
+export type AdminAuthStatus = "locked" | "checking" | "verified" | "rejected";
+
 interface AdminAuthBarProps {
-  isSignedIn: boolean;
+  authStatus: AdminAuthStatus;
   rememberInTab: boolean;
+  rejectionMessage?: string | null;
   onUnlock: (key: string, rememberInTab: boolean) => void;
   onClear: () => void;
 }
 
 export function AdminAuthBar({
-  isSignedIn,
+  authStatus,
   rememberInTab,
+  rejectionMessage,
   onUnlock,
   onClear,
 }: AdminAuthBarProps) {
   const [draftKey, setDraftKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [remember, setRemember] = useState(rememberInTab);
+
+  const showUnlockForm = authStatus === "locked" || authStatus === "rejected";
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -55,11 +69,11 @@ export function AdminAuthBar({
           </p>
         </div>
 
-        {isSignedIn && (
+        {authStatus === "verified" && (
           <div className="flex flex-wrap items-center gap-2 self-start">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-sage-200 bg-sage-50 px-2.5 py-1 text-xs font-semibold text-forest-900">
               <Lock className="h-3 w-3 text-forest-700" aria-hidden="true" />
-              Key Loaded ({rememberInTab ? "Tab Session" : "Memory Only"})
+              Key Verified ({rememberInTab ? "Tab Session" : "Memory Only"})
             </span>
             <Button variant="secondary" size="sm" onClick={onClear}>
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -67,9 +81,45 @@ export function AdminAuthBar({
             </Button>
           </div>
         )}
+
+        {authStatus === "checking" && (
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-border bg-sky-tint px-2.5 py-1 text-xs font-semibold text-sky-accent">
+              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              Verifying Key...
+            </span>
+            <Button variant="secondary" size="sm" onClick={onClear}>
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cancel</span>
+            </Button>
+          </div>
+        )}
+
+        {authStatus === "rejected" && (
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">
+              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+              Key Rejected (Invalid Key)
+            </span>
+            <Button variant="secondary" size="sm" onClick={onClear}>
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Clear Key</span>
+            </Button>
+          </div>
+        )}
       </div>
 
-      {!isSignedIn && (
+      {authStatus === "rejected" && (
+        <div
+          role="alert"
+          className="mt-4 rounded-lg border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs font-medium text-rose-900"
+        >
+          {rejectionMessage ||
+            "The submitted X-Admin-Key was rejected by the backend. Protected operations remain locked."}
+        </div>
+      )}
+
+      {showUnlockForm && (
         <form
           onSubmit={handleSubmit}
           className="mt-4 flex flex-col gap-3 border-t border-stone-border pt-4 sm:flex-row sm:items-end"

@@ -31,10 +31,10 @@ export function SimulationControls({
 
   return (
     <section className="rounded-xl border border-stone-border bg-surface p-4 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
-            <FlaskConical className="h-4 w-4" aria-hidden="true" />
+            <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Stateless Stale-Data Simulation</span>
           </div>
           <p className="text-xs text-ink-600">
@@ -44,31 +44,33 @@ export function SimulationControls({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 md:flex-nowrap">
           <button
             type="button"
             onClick={() => onAgeOffsetChange(isFourHourPreset ? 0 : 240)}
             aria-pressed={isFourHourPreset}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 ${
               isFourHourPreset
                 ? "border-amber-700 bg-amber-700 text-white"
                 : "border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100"
             }`}
           >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            {isFourHourPreset
-              ? "Active: Simulate Stale +4 hrs"
-              : "Simulate Stale (+4 hrs)"}
+            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="whitespace-nowrap">
+              {isFourHourPreset
+                ? "Active: Simulate Stale +4 hrs"
+                : "Simulate Stale (+4 hrs)"}
+            </span>
           </button>
 
           {isSimActive && (
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink-900 transition-colors hover:bg-surface-muted/70"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink-900 transition-colors hover:bg-surface-muted/70 sm:min-h-0"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Reset
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="whitespace-nowrap">Reset</span>
             </button>
           )}
         </div>
@@ -78,8 +80,7 @@ export function SimulationControls({
         {/* Age Offset Presets */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-ink-700">
-            Observation Age Offset (
-            <code className="font-mono">ageOffsetMins</code>)
+            Observation Age Offset
           </p>
           <div className="flex flex-wrap gap-1.5">
             {AGE_PRESETS.map((preset) => {
@@ -90,7 +91,7 @@ export function SimulationControls({
                   type="button"
                   onClick={() => onAgeOffsetChange(preset.mins)}
                   aria-pressed={selected}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`min-h-[38px] rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
                     selected
                       ? "border-forest-800 bg-forest-800 text-white"
                       : "border-stone-border bg-canvas/80 text-ink-700 hover:bg-surface-muted"
@@ -106,8 +107,7 @@ export function SimulationControls({
         {/* Per-Station Stale / Offline Simulation */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-ink-700">
-            Simulate Specific Station Stale / Offline (
-            <code className="font-mono">staleStationIds</code>)
+            Simulate Specific Station Stale / Offline
           </p>
           {availableStations.length === 0 ? (
             <p className="text-xs text-ink-500">
@@ -123,7 +123,7 @@ export function SimulationControls({
                     type="button"
                     onClick={() => onToggleStaleStation(st.stationId)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
                       active
                         ? "border-amber-600 bg-amber-100 text-amber-950"
                         : "border-stone-border bg-canvas/80 text-ink-700 hover:bg-surface-muted"

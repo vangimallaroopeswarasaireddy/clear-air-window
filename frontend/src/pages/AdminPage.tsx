@@ -11,7 +11,10 @@ import {
   ErrorStateCard,
   LoadingCard,
 } from "../components/common/StateCard";
-import { AdminAuthBar } from "../components/admin/AdminAuthBar";
+import {
+  AdminAuthBar,
+  type AdminAuthStatus,
+} from "../components/admin/AdminAuthBar";
 import { SystemHealthPanel } from "../components/admin/SystemHealthPanel";
 import { IngestionRunsTable } from "../components/admin/IngestionRunsTable";
 import { GroundCrudPanel } from "../components/admin/GroundCrudPanel";
@@ -29,6 +32,25 @@ export function AdminPage() {
   );
 
   const groundsQuery = useGrounds({ includeInactive });
+
+  const isAuthRejected = Boolean(
+    session.isSignedIn &&
+      ingestionQuery.error &&
+      (ingestionQuery.error.status === 401 ||
+        ingestionQuery.error.status === 403),
+  );
+  const isAuthVerified = Boolean(
+    session.isSignedIn && ingestionQuery.data && !isAuthRejected,
+  );
+  const authStatus: AdminAuthStatus = !session.isSignedIn
+    ? "locked"
+    : isAuthRejected
+      ? "rejected"
+      : isAuthVerified
+        ? "verified"
+        : ingestionQuery.loading
+          ? "checking"
+          : "locked";
 
   const handleRefreshAll = () => {
     healthQuery.refetch();
@@ -72,8 +94,13 @@ export function AdminPage() {
 
       {/* X-Admin-Key Session Bar */}
       <AdminAuthBar
-        isSignedIn={session.isSignedIn}
+        authStatus={authStatus}
         rememberInTab={session.rememberInTab}
+        rejectionMessage={
+          isAuthRejected
+            ? `${ingestionQuery.error?.message ?? "Invalid X-Admin-Key."} [${ingestionQuery.error?.code ?? "UNAUTHORIZED"}]`
+            : null
+        }
         onUnlock={session.setSessionKey}
         onClear={session.clearSessionKey}
       />
@@ -84,18 +111,21 @@ export function AdminPage() {
           title="Protected operations locked"
           description="Enter your X-Admin-Key above to view ingestion run logs (/v1/admin/ingestion-status) and create, edit, or deactivate campus grounds (/v1/grounds). No credentials are stored in this repository."
         />
+      ) : isAuthRejected ? (
+        <EmptyStateCard
+          title="Protected operations remain locked"
+          description="The provided X-Admin-Key was rejected by the backend API (HTTP 401/403). Enter a valid admin key above to unlock ingestion logs and campus ground management."
+        />
+      ) : ingestionQuery.loading && !ingestionQuery.data ? (
+        <LoadingCard message="Verifying X-Admin-Key and loading ingestion status logs..." />
+      ) : ingestionQuery.error ? (
+        <ErrorStateCard
+          title="Admin ingestion status request failed"
+          error={ingestionQuery.error}
+          onRetry={ingestionQuery.refetch}
+        />
       ) : (
         <div className="space-y-6">
-          {ingestionQuery.loading && !ingestionQuery.data && (
-            <LoadingCard message="Loading ingestion status logs..." />
-          )}
-          {ingestionQuery.error && (
-            <ErrorStateCard
-              title="Admin ingestion status request failed"
-              error={ingestionQuery.error}
-              onRetry={ingestionQuery.refetch}
-            />
-          )}
           {ingestionQuery.data && (
             <IngestionRunsTable
               runs={ingestionQuery.data.runs}

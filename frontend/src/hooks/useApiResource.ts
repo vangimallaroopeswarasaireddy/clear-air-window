@@ -24,6 +24,8 @@ export function useApiResource<T>(
 
   useEffect(() => {
     if (!enabled) {
+      setData(null);
+      setError(null);
       setLoading(false);
       return;
     }
@@ -48,6 +50,7 @@ export function useApiResource<T>(
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
+        setData(null);
         if (err instanceof ApiClientError) {
           setError(err);
         } else {

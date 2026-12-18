@@ -105,7 +105,7 @@ export function DeveloperProfilesPage() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {DEVELOPERS.map((dev) => (
             <article
               key={dev.githubUrl}
@@ -145,7 +145,7 @@ export function DeveloperProfilesPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Open ${dev.name}'s GitHub profile (${dev.handle})`}
-                  className="inline-flex max-w-full items-center gap-2 rounded-lg border border-stone-strong bg-canvas/80 px-3.5 py-2 text-xs font-semibold text-forest-900 transition-colors hover:border-forest-800 hover:bg-sage-50"
+                  className="inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-lg border border-stone-strong bg-canvas/80 px-3.5 py-2 text-xs font-semibold text-forest-900 transition-colors hover:border-forest-800 hover:bg-sage-50"
                 >
                   <Code2 className="h-3.5 w-3.5 shrink-0 text-forest-700" aria-hidden="true" />
                   <span className="truncate">View GitHub · {dev.handle}</span>

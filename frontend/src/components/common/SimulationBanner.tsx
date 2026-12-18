@@ -3,16 +3,23 @@ import type { SimulationState } from "../../types/api";
 
 interface SimulationBannerProps {
   simulation: SimulationState | null | undefined;
+  stationNameMap?: Record<string, string>;
   onReset?: () => void;
 }
 
 export function SimulationBanner({
   simulation,
+  stationNameMap,
   onReset,
 }: SimulationBannerProps) {
   if (!simulation?.simulationActive) {
     return null;
   }
+
+  const formattedStaleStations = simulation.staleStationIds.map((id) => {
+    const label = stationNameMap?.[id];
+    return label ? `${label} (${id})` : id;
+  });
 
   return (
     <div
@@ -34,8 +41,8 @@ export function SimulationBanner({
             {simulation.ageOffsetMins > 0
               ? ` · Age offset: +${simulation.ageOffsetMins} min`
               : ""}
-            {simulation.staleStationIds.length > 0
-              ? ` · Simulated stale/offline stations: ${simulation.staleStationIds.join(", ")}`
+            {formattedStaleStations.length > 0
+              ? ` · Simulated stale/offline stations: ${formattedStaleStations.join(", ")}`
               : ""}
             . Backend storage is untouched.
           </p>

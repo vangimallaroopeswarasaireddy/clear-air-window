@@ -77,7 +77,7 @@ export function ForecastWindowChart({ windows }: ForecastWindowChartProps) {
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
-            margin={{ top: 10, right: 16, left: 0, bottom: 8 }}
+            margin={{ top: 10, right: 16, left: 10, bottom: 8 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#e0ddd4" />
             <XAxis
@@ -87,8 +87,15 @@ export function ForecastWindowChart({ windows }: ForecastWindowChartProps) {
             />
             <YAxis
               tick={{ fontSize: 11, fill: "#4a5652" }}
-              width={46}
-              unit=" µg"
+              width={52}
+              label={{
+                value: "µg/m³",
+                angle: -90,
+                position: "insideLeft",
+                offset: 0,
+                fontSize: 11,
+                fill: "#57635e",
+              }}
             />
             <Tooltip
               contentStyle={{

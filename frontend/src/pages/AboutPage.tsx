@@ -18,7 +18,7 @@ import { SITE_LINKS } from "../lib/siteLinks";
 
 const OBJECTIVES = [
   "Separate air-quality concentration estimates (µg/m³) from data confidence (0–100) so monitoring reliability is never hidden.",
-  "Preserve source observation timestamps (observedAtUtc) separately from platform retrieval timestamps (ingestedAtUtc).",
+  "Preserve physical sensor observation timestamps separately from platform retrieval timestamps.",
   "Present raw concentrations alongside indicative India CPCB bands without mixing incompatible regulatory scales.",
   "Distinguish physical ground-station observations (OpenAQ v3) clearly from coarse ~45 km CAMS Global model forecasts (Open-Meteo).",
   "Frame every verdict in transparent, evidence-based language rather than making medical safety guarantees.",
@@ -206,7 +206,7 @@ export function AboutPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${member.name} on GitHub (${member.githubHandle})`}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-stone-border bg-canvas/80 px-3 py-1.5 font-mono text-[11px] font-medium text-forest-800 transition-colors hover:border-forest-700 hover:bg-sage-50 hover:text-forest-950"
+                  className="inline-flex min-h-[38px] max-w-full items-center gap-1.5 rounded-lg border border-stone-border bg-canvas/80 px-3 py-2 font-mono text-[11px] font-medium text-forest-800 transition-colors hover:border-forest-700 hover:bg-sage-50 hover:text-forest-950"
                 >
                   <span className="truncate">GitHub · {member.githubHandle}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
