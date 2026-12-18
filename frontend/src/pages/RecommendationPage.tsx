@@ -16,6 +16,7 @@ import {
 } from "../lib/format";
 import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
+import { Button, ButtonLink } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { ConfidenceBadge } from "../components/common/ConfidenceBadge";
 import { CpcbBandBadge } from "../components/common/CpcbBandBadge";
@@ -175,26 +176,27 @@ export function RecommendationPage() {
         actions={
           <>
             {selectedIds.length >= 2 && (
-              <Link
+              <ButtonLink
                 to={`/compare?groundIds=${encodeURIComponent(selectedKey)}`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
+                variant="primary"
+                size="sm"
               >
                 <GitCompare className="h-4 w-4" aria-hidden="true" />
-                Back to Comparison
-              </Link>
+                <span>Back to Comparison</span>
+              </ButtonLink>
             )}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 groundsQuery.refetch();
                 recQuery.refetch();
                 windowsQuery.refetch();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Refresh
-            </button>
+              <span>Refresh</span>
+            </Button>
           </>
         }
       />
@@ -221,13 +223,10 @@ export function RecommendationPage() {
           title="No active campus grounds available"
           description="Register or seed at least one campus ground via Admin & Operations to inspect recommendation rationales and station audit trails."
           action={
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
-            >
+            <ButtonLink to="/admin" variant="primary" size="sm">
               <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              Open Admin &amp; Operations
-            </Link>
+              <span>Open Admin &amp; Operations</span>
+            </ButtonLink>
           }
         />
       )}
@@ -245,11 +244,11 @@ export function RecommendationPage() {
               />
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-3">
-              <p className="text-xs font-bold text-slate-900">
+            <div className="rounded-xl border border-stone-border bg-surface p-4 shadow-[0_1px_2px_rgba(20,58,47,0.04)] lg:col-span-3">
+              <p className="font-display text-xs font-bold text-ink-900">
                 Activity Duration
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-ink-500">
                 Practice window slot length
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -260,10 +259,11 @@ export function RecommendationPage() {
                       key={hrs}
                       type="button"
                       onClick={() => updateParams({ durationHrs: hrs })}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={active}
+                      className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         active
-                          ? "border-teal-700 bg-teal-700 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          ? "border-forest-900 bg-forest-900 text-white"
+                          : "border-stone-border bg-canvas text-ink-700 hover:border-stone-strong hover:bg-surface-muted/70"
                       }`}
                     >
                       {hrs}h
@@ -295,7 +295,7 @@ export function RecommendationPage() {
 
               {/* Per-Ground Detailed Evidence Cards */}
               <div className="space-y-4">
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="font-display text-base font-bold text-ink-900">
                   Evaluated Ground Evidence ({recQuery.data.groundsEvaluated.length})
                 </h2>
 
@@ -303,14 +303,14 @@ export function RecommendationPage() {
                   {recQuery.data.groundsEvaluated.map((entry) => (
                     <article
                       key={entry.groundId}
-                      className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+                      className="space-y-4 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-stone-border pb-3">
                         <div>
-                          <h3 className="text-base font-bold text-slate-900">
+                          <h3 className="font-display text-base font-bold text-ink-900">
                             {entry.groundName}
                           </h3>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-ink-500">
                             {entry.city} ·{" "}
                             <span className="font-mono text-[11px]">
                               {entry.groundId}
@@ -323,16 +323,16 @@ export function RecommendationPage() {
                         />
                       </div>
 
-                      <p className="text-xs leading-relaxed text-slate-700">
+                      <p className="text-xs leading-relaxed text-ink-700">
                         {entry.reason}
                       </p>
 
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        <div className="rounded-lg border border-stone-border bg-canvas/75 p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
                             Estimated PM2.5
                           </p>
-                          <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+                          <p className="mt-1 font-display text-xl font-bold text-ink-900 tabular-nums">
                             {formatPm25(entry.estimatedPm25)}
                           </p>
                           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -341,20 +341,20 @@ export function RecommendationPage() {
                           </div>
                         </div>
 
-                        <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        <div className="space-y-1.5 rounded-lg border border-stone-border bg-canvas/75 p-3 text-xs">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
                             Observation Freshness
                           </p>
                           <FreshnessBadge tier={entry.freshnessTier} />
-                          <p className="pt-1 text-slate-700 tabular-nums">
+                          <p className="pt-1 text-ink-700 tabular-nums">
                             <Clock
-                              className="mr-1 inline h-3 w-3 text-slate-400"
+                              className="mr-1 inline h-3 w-3 text-ink-500"
                               aria-hidden="true"
                             />
                             Observed: {formatIstDateTime(entry.observedAtUtc)} (
                             {entry.lastReportedAgo})
                           </p>
-                          <p className="text-[11px] text-slate-500 tabular-nums">
+                          <p className="font-mono text-[11px] text-ink-500 tabular-nums">
                             Ingested: {formatIstDateTime(entry.ingestedAtUtc)}
                           </p>
                         </div>
@@ -365,10 +365,10 @@ export function RecommendationPage() {
                         disagreementFlag={entry.disagreementFlag}
                       />
 
-                      <div className="flex justify-end border-t border-slate-100 pt-2">
+                      <div className="flex justify-end border-t border-stone-border pt-2.5">
                         <Link
                           to={`/map?groundId=${encodeURIComponent(entry.groundId)}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-forest-800 hover:text-forest-950 hover:underline"
                         >
                           <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                           Inspect Stations on Map
@@ -392,25 +392,25 @@ export function RecommendationPage() {
 
               {/* Ranked Forecast Practice Slots (Open-Meteo CAMS ~45 km) */}
               {windowsQuery.data && (
-                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <section className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <CalendarClock
-                        className="h-4 w-4 text-indigo-700"
+                        className="h-4 w-4 text-sky-accent"
                         aria-hidden="true"
                       />
-                      <h2 className="text-sm font-bold text-slate-900">
+                      <h2 className="font-display text-sm font-bold text-ink-900">
                         Ranked {durationHrs}-Hour Forecast Practice Windows
                       </h2>
                     </div>
                     <SourceTypeBadge sourceType="model_forecast" />
                   </div>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-ink-600">
                     {windowsQuery.data.modelNotice}
                   </p>
 
                   {windowsQuery.data.rankedSlots.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
+                    <p className="rounded-lg border border-dashed border-stone-strong bg-canvas/75 p-4 text-xs text-ink-600">
                       No ranked CAMS forecast slots are available yet for this
                       ground.
                     </p>
@@ -419,17 +419,17 @@ export function RecommendationPage() {
                       {windowsQuery.data.rankedSlots.slice(0, 3).map((slot) => (
                         <div
                           key={`${slot.rank}-${slot.slotStartUtc}`}
-                          className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                          className="space-y-2 rounded-lg border border-stone-border bg-canvas/75 p-3.5 text-xs"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="rounded bg-indigo-100 px-2 py-0.5 font-bold text-indigo-900">
+                            <span className="rounded-md border border-sky-border bg-sky-tint px-2 py-0.5 font-mono text-[11px] font-bold text-sky-accent">
                               Rank #{slot.rank}
                             </span>
-                            <span className="font-semibold text-slate-900 tabular-nums">
+                            <span className="font-mono font-semibold text-ink-900 tabular-nums">
                               Mean {formatPm25(slot.meanPm25)}
                             </span>
                           </div>
-                          <p className="font-semibold text-slate-800 tabular-nums">
+                          <p className="font-display font-semibold text-ink-900 tabular-nums">
                             {formatIstTimeRange(
                               slot.slotStartUtc,
                               slot.slotEndUtc,
@@ -442,7 +442,7 @@ export function RecommendationPage() {
                               label={slot.verdictLabel}
                             />
                           </div>
-                          <p className="text-[11px] text-slate-600">
+                          <p className="text-[11px] leading-relaxed text-ink-600">
                             {slot.note}
                           </p>
                         </div>

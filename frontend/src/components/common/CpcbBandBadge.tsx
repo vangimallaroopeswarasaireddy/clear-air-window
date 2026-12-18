@@ -8,20 +8,20 @@ interface CpcbBandBadgeProps {
 function getCpcbStyle(band: string): string {
   switch (band.toLowerCase()) {
     case "good":
-      return "bg-teal-50 text-teal-800 border-teal-200";
+      return "bg-sage-50 text-forest-800 border-sage-200";
     case "satisfactory":
-      return "bg-lime-50 text-lime-800 border-lime-200";
+      return "bg-lime-50 text-lime-900 border-lime-200";
     case "moderate":
     case "moderately polluted":
-      return "bg-yellow-50 text-yellow-900 border-yellow-200";
+      return "bg-yellow-50 text-yellow-900 border-yellow-300";
     case "poor":
-      return "bg-orange-50 text-orange-900 border-orange-200";
+      return "bg-orange-50 text-orange-900 border-orange-300";
     case "very poor":
-      return "bg-rose-50 text-rose-800 border-rose-200";
+      return "bg-rose-50 text-rose-900 border-rose-200";
     case "severe":
-      return "bg-red-100 text-red-900 border-red-300";
+      return "bg-red-100 text-red-950 border-red-300";
     default:
-      return "bg-slate-100 text-slate-700 border-slate-200";
+      return "bg-surface-muted text-ink-600 border-stone-border";
   }
 }
 
@@ -39,7 +39,9 @@ export function CpcbBandBadge({
       </span>
       <span className="font-semibold">{cpcb.band}</span>
       {showRange && cpcb.aqiRange !== "N/A" && (
-        <span className="tabular-nums opacity-80">({cpcb.aqiRange})</span>
+        <span className="font-mono tabular-nums opacity-80">
+          ({cpcb.aqiRange})
+        </span>
       )}
     </span>
   );

@@ -31,19 +31,19 @@ export function GroundFilters({
   refreshing,
 }: GroundFiltersProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-3 rounded-xl border border-stone-border bg-surface p-4 shadow-[0_1px_2px_rgba(20,58,47,0.04)] lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-          <Filter className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-600">
+          <Filter className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
           <span>Filters:</span>
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+        <label className="flex items-center gap-2 text-xs font-medium text-ink-700">
           <span className="sr-only">Filter by city</span>
           <select
             value={selectedCity}
             onChange={(e) => onCityChange(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-teal-600 focus:outline-none"
+            className="rounded-lg border border-stone-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-900 focus:border-forest-800 focus:outline-none"
           >
             <option value="">All Cities</option>
             {cities.map((city) => (
@@ -57,7 +57,7 @@ export function GroundFilters({
         <div
           role="group"
           aria-label="Filter by confidence band"
-          className="flex flex-wrap items-center gap-1"
+          className="flex flex-wrap items-center gap-1.5"
         >
           {CONFIDENCE_OPTIONS.map((opt) => {
             const active = selectedConfidence === opt.value;
@@ -66,10 +66,11 @@ export function GroundFilters({
                 key={opt.value}
                 type="button"
                 onClick={() => onConfidenceChange(opt.value)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                aria-pressed={active}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                   active
-                    ? "border-teal-700 bg-teal-700 text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    ? "border-forest-800 bg-forest-800 text-white"
+                    : "border-stone-border bg-canvas/80 text-ink-700 hover:bg-surface-muted"
                 }`}
               >
                 {opt.label}
@@ -83,7 +84,7 @@ export function GroundFilters({
         type="button"
         onClick={onRefresh}
         disabled={refreshing}
-        className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 lg:self-auto"
+        className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-stone-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink-900 transition-colors hover:bg-surface-muted/70 disabled:opacity-60 lg:self-auto"
       >
         <RefreshCw
           className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}

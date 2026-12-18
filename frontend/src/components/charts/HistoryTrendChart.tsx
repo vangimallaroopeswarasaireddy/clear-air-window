@@ -75,19 +75,19 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <div className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">
+          <h2 className="font-display text-sm font-bold text-ink-900">
             Real Ingested Particulate Trend (Last {history.hours}h)
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-ink-600">
             Raw concentrations in µg/m³ plotted by source observation timestamp (
             <code className="font-mono text-[11px]">observedAtUtc</code>).{" "}
             {history.count} record(s).
           </p>
         </div>
-        <span className="self-start rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 sm:self-auto">
+        <span className="self-start rounded-md border border-sage-200 bg-sage-50 px-2.5 py-0.5 text-[11px] font-semibold text-forest-800 sm:self-auto">
           Verified Ground Observations Only
         </span>
       </div>
@@ -98,21 +98,22 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
             data={chartData}
             margin={{ top: 10, right: 16, left: 0, bottom: 8 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#e0ddd4" />
             <XAxis
               dataKey="timeLabel"
-              tick={{ fontSize: 11, fill: "#475569" }}
+              tick={{ fontSize: 11, fill: "#4a5652" }}
               minTickGap={28}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: "#475569" }}
+              tick={{ fontSize: 11, fill: "#4a5652" }}
               width={46}
               unit=" µg"
             />
             <Tooltip
               contentStyle={{
                 borderRadius: "0.75rem",
-                borderColor: "#cbd5e1",
+                borderColor: "#cbc6ba",
+                backgroundColor: "#ffffff",
                 fontSize: "12px",
               }}
               labelFormatter={(_label, payload) => {
@@ -134,7 +135,7 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
               type="monotone"
               dataKey="pm25"
               name="PM2.5 (µg/m³)"
-              stroke="#0f766e"
+              stroke="#174035"
               strokeWidth={2.5}
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
@@ -145,7 +146,7 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
                 type="monotone"
                 dataKey="pm10"
                 name="PM10 (µg/m³)"
-                stroke="#0284c7"
+                stroke="#245b7a"
                 strokeWidth={2}
                 strokeDasharray="5 5"
                 dot={false}

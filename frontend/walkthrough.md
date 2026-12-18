@@ -328,3 +328,503 @@ Completed the final two pages (**Data Sources & Methodology** at `/methodology` 
 - **Cause:** Console-configured Amplify Gen 3 monorepo builds (`Root directory: frontend`) did not apply `frontend/amplify.jsonc` `spa_fallback`, causing direct refreshes on `/dashboard` to still return `Not Found`.
 - **Fix:** Added `frontend/scripts/copy-spa-routes.mjs` invoked at the end of `npm run build` (`vite build && node scripts/copy-spa-routes.mjs`) to copy `dist/index.html` into `dist/{dashboard,compare,map,analytics,recommendations,methodology,admin}/index.html` and `dist/404.html`. Every route now exists as a real static HTML entry point on Amplify's CDN while keeping clean `BrowserRouter` URLs and query parameters.
 - **Verification:** Ran `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd run build` — all exited `0` (`built in 6.29s`, confirmed all 7 route `index.html` files + `404.html` generated in `dist/`).
+
+
+---
+
+## Redesign Phase 2: Branding & Design System (Completed)
+
+### 1. Summary of Changes
+- Designed an original architectural **Clear Air Window** SVG emblem (an open window aperture framing a sunlit horizon and airflow contours) for light and dark surfaces (`BrandLogo.tsx`, `src/assets/logo.svg`, `public/favicon.svg`).
+- Established bespoke product typography (`Plus Jakarta Sans` headings, `DM Sans` body, `IBM Plex Mono` tabular numerals/timestamps) in `index.html` and `src/index.css`.
+- Replaced generic Tailwind `slate`/`teal` defaults with reusable forest/sage/warm-stone/charcoal/atmospheric-blue CSS design tokens (`--color-forest-*`, `--color-sage-*`, `--color-canvas`, `--color-surface`, `--color-stone-border`, `--color-ink-*`, `--color-sky-accent`), keyboard `:focus-visible` outlines, and `prefers-reduced-motion` support.
+- Added reusable `Button` / `ButtonLink` (`Button.tsx` + `buttonStyles.ts`) and `Card` (`Card.tsx`) primitives and updated `PageHeader`, `StateCard` (with branded `LoadingCard`), `ConfidenceBadge`, `CpcbBandBadge`, `FreshnessBadge`, `SourceTypeBadge`, `VerdictBadge`, and `SimulationBanner` to the new design system while keeping all props and domain-integrity rules intact.
+
+### 2. Files Created & Modified
+- Created:
+  - `frontend/redesign-plan.md`
+  - `frontend/src/components/common/BrandLogo.tsx`
+  - `frontend/src/components/common/buttonStyles.ts`
+  - `frontend/src/components/common/Button.tsx`
+  - `frontend/src/components/common/Card.tsx`
+- Modified:
+  - `frontend/index.html`, `frontend/src/index.css`
+  - `frontend/src/assets/logo.svg`, `frontend/public/favicon.svg`
+  - `frontend/src/components/common/PageHeader.tsx`, `StateCard.tsx`, `ConfidenceBadge.tsx`, `CpcbBandBadge.tsx`, `FreshnessBadge.tsx`, `SourceTypeBadge.tsx`, `VerdictBadge.tsx`, `SimulationBanner.tsx`
+  - `frontend/walkthrough.md`
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npm.cmd run typecheck; npm.cmd run lint; npm.cmd run build
+```
+```text
+> clear-air-window-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+> clear-air-window-frontend@0.1.0 lint
+> eslint .
+
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+✓ 2146 modules transformed.
+dist/index.html                            1.53 kB │ gzip:   0.72 kB
+dist/assets/index-CsYl6gmI.css            55.75 kB │ gzip:  14.57 kB
+dist/assets/icons-vendor-DmJDBsXs.js      21.88 kB │ gzip:   5.00 kB
+dist/assets/react-vendor-BDORgi_i.js      52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-Fbh8k4IA.js   154.90 kB │ gzip:  45.12 kB
+dist/assets/index-CHWyh6Bj.js            374.27 kB │ gzip: 102.05 kB
+dist/assets/recharts-vendor-C3hSwGx6.js  418.25 kB │ gzip: 113.00 kB
+✓ built in 5.92s
+Copied SPA entry HTML for 7 routes + 404.html into dist/.
+```
+
+
+---
+
+## Redesign Phase 3: Shared Layout, Navigation & 3-Column Footer (Completed)
+
+### 1. Summary of Changes
+- Created `frontend/src/lib/siteLinks.ts` centralizing verified project external links (`githubRepo`, `githubIssues`, `developerProfile` pointing to the verified repository contributors page until a personal profile URL is specified, plus upstream OpenAQ/Open-Meteo/OpenStreetMap attribution links) and added `frontend/public/logo.svg`.
+- Redesigned `Navbar.tsx` with the new `<BrandLogo />`, clean 4-link primary navigation (`Home`, `Features`, `About Us`, `Contact & Support`), primary `Explore Dashboard` CTA, and an accessible mobile drawer separating main navigation from live workspace tools.
+- Added `WorkspaceNav.tsx` rendering a crisp secondary tab bar (`Dashboard`, `Compare`, `Map`, `Analytics`, `Recommendations`, `Methodology`, `Admin`) on live workspace routes so all 7 operational tools stay 1 click away without crowding the main navbar.
+- Built the deep-forest 3-column `Footer.tsx` (`PLATFORM`, `LEGAL`, `CONNECT`) with dark-surface `<BrandLogo variant="dark" />`, copyright line, and upstream data attribution strip.
+- Updated `AppShell.tsx` with a keyboard `Skip to main content` link, route scroll-to-top behavior, warm off-white canvas (`bg-canvas`), and `WorkspaceNav`.
+
+### 2. Files Created & Modified
+- Created:
+  - `frontend/public/logo.svg`
+  - `frontend/src/lib/siteLinks.ts`
+  - `frontend/src/components/layout/WorkspaceNav.tsx`
+- Modified:
+  - `frontend/src/components/layout/Navbar.tsx`
+  - `frontend/src/components/layout/Footer.tsx`
+  - `frontend/src/components/layout/AppShell.tsx`
+  - `frontend/walkthrough.md`
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npm.cmd run typecheck; npm.cmd run lint; npm.cmd run build
+```
+```text
+> clear-air-window-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+> clear-air-window-frontend@0.1.0 lint
+> eslint .
+
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+✓ 2149 modules transformed.
+dist/index.html                            1.53 kB │ gzip:   0.72 kB
+dist/assets/index-CQfyQ7NK.css            57.98 kB │ gzip:  14.92 kB
+dist/assets/icons-vendor-DkZE-p5l.js      21.88 kB │ gzip:   5.00 kB
+dist/assets/react-vendor-Dg0SUdJn.js      52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-C6qOrbwR.js   154.90 kB │ gzip:  45.13 kB
+dist/assets/index-DnDGpYci.js            377.56 kB │ gzip: 102.84 kB
+dist/assets/recharts-vendor-BSqpK0OF.js  418.25 kB │ gzip: 113.00 kB
+✓ built in 6.01s
+Copied SPA entry HTML for 7 routes + 404.html into dist/.
+```
+
+### 4. Browser Verification (`http://localhost:5173`, Desktop `1440×900` & Mobile `390×844`)
+- **Console & Page Errors:** `0` across all routes and viewports.
+- **Desktop (`1440×900`):** Verified `<BrandLogo />`, 4-item main navbar + `Explore Dashboard` CTA, workspace sub-bar hidden on `/` and active on `/dashboard` & `/compare` with all 7 tabs, dark-forest 3-column Footer (`PLATFORM`, `LEGAL`, `CONNECT`), and `0` horizontal overflow.
+- **Mobile (`390×844`):** Verified mobile drawer opens with both `Navigation` and `Live Platform Tools`, clicking `Dashboard` closes drawer cleanly and displays scrollable `WorkspaceNav`, and `0` page-level horizontal overflow.
+- **Note:** Information & Legal routes (`/features`, `/about`, `/contact`, `/terms`, `/privacy`, `/credits`) will be wired in Phase 5.
+
+
+---
+
+## Redesign Phase 4: Editorial 8-Section Homepage (Completed)
+
+### 1. Summary of Changes
+- Rebuilt `LandingPage.tsx` into a calm, editorial 8-section homepage aligned with the new Deep Forest / Sage / Warm Off-White design system (zero generic AI sparkles, zero fake screenshots, zero fabricated metrics):
+  1. **Hero:** `"Find the Right Window for Every Outdoor Moment."`, `Explore Dashboard` & `Discover How It Works` CTAs, subtle live `/v1/health` status line when connected, and the original architectural SVG `AtmosphericWindowVisual` component.
+  2. **Platform Overview:** 4 structured capability cards (`Understand Air Quality`, `Compare Campus Grounds`, `Explore Environmental Trends`, `Discover Activity Windows`) linking to real product screens.
+  3. **How It Works (`#how-it-works`):** Clean 4-step visual workflow (`STEP 01` → `STEP 04`).
+  4. **Why Clear Air Window?:** Asymmetric editorial thesis + 5 concrete product strengths.
+  5. **Features Preview (`LivePlatformPreview.tsx`):** Queries `/v1/grounds` live using actual domain components (showing live grounds when connected, or honest tool links with zero synthetic data when offline).
+  6. **Data Transparency:** 3-column breakdown strictly distinguishing Air-Quality Category (`µg/m³` + indicative CPCB), Data Confidence (`0–100`), and Observation Freshness (`observedAtUtc` vs `ingestedAtUtc` + CAMS `~45 km` tagging).
+  7. **Call to Action:** Deep forest closing banner leading to `/dashboard` and `/features`.
+  8. **Footer:** Shared 3-column dark-forest Footer.
+
+### 2. Files Created & Modified
+- Created:
+  - `frontend/src/components/home/AtmosphericWindowVisual.tsx`
+  - `frontend/src/components/home/LivePlatformPreview.tsx`
+- Modified:
+  - `frontend/src/pages/LandingPage.tsx`
+  - `frontend/walkthrough.md`
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npm.cmd run typecheck; npm.cmd run lint; npm.cmd run build
+```
+```text
+> clear-air-window-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+> clear-air-window-frontend@0.1.0 lint
+> eslint .
+
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+✓ 2151 modules transformed.
+dist/index.html                            1.53 kB │ gzip:   0.72 kB
+dist/assets/index-CVSaWIZp.css            60.24 kB │ gzip:  15.24 kB
+dist/assets/icons-vendor-C8mMXym6.js      21.61 kB │ gzip:   4.90 kB
+dist/assets/react-vendor-Dg0SUdJn.js      52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-C6qOrbwR.js   154.90 kB │ gzip:  45.13 kB
+dist/assets/index-Co5Qd-Sp.js            388.85 kB │ gzip: 104.96 kB
+dist/assets/recharts-vendor-BSqpK0OF.js  418.25 kB │ gzip: 113.00 kB
+✓ built in 5.71s
+Copied SPA entry HTML for 7 routes + 404.html into dist/.
+```
+
+### 4. Browser Verification (`http://localhost:5173/`, Desktop `1440×900` & Mobile `390×844`)
+- **Console & Page Errors:** `0` across desktop and mobile.
+- **Desktop (`1440×900`):** Verified all 8 redesigned sections, `AtmosphericWindowVisual`, `LivePlatformPreview`, and `0` horizontal overflow across 55 checked elements.
+- **Mobile (`390×844`):** Verified clean vertical stacking across all 8 sections and `0` horizontal overflow (`maxRight: 375.2px <= 390px`).
+
+
+---
+
+## Redesign Phase 5: Information & Legal Pages (Completed)
+
+### 1. Summary of Changes
+- Built all 6 new public Information & Legal pages and wired them into `App.tsx` and `frontend/scripts/copy-spa-routes.mjs` (13 non-root static SPA routes + `404.html` generated for AWS Amplify Gen 3):
+  - **Features (`/features`):** All 7 real platform capabilities (`Air Quality Monitoring`, `Campus Ground Comparison`, `Interactive Environmental Map`, `Historical Analytics`, `Confidence-Aware Insights`, `Activity Window Recommendations`, `Data Sources and Methodology`) linking to live routes + Admin note.
+  - **About Us (`/about`):** Problem statement, two-axis approach, platform objectives, AWS/frontend tech stack overview, and the verified 4-member team from `README.md` (`Phani`, `Roopeswara`, `Hasini`, `Sahithi`).
+  - **Contact & Support (`/contact`):** Verified GitHub Repository, GitHub Issues, and Contributors channels (zero fake contact form) plus an interactive 6-item FAQ accordion.
+  - **Terms & Conditions (`/terms`):** Platform purpose, no medical safety guarantee, OpenAQ/Open-Meteo/CPCB data limitations, acceptable use, and user responsibilities.
+  - **Privacy Policy (`/privacy`):** Accurate statement of actual client, API, CloudWatch, `sessionStorage` admin key, OpenStreetMap, and Google Fonts behavior (zero unverified claims).
+  - **Photo & Asset Credits (`/credits`):** Attribution for original SVG brand artwork, Lucide icons, OpenStreetMap tiles, Google Fonts, OpenAQ v3, and Open-Meteo CAMS.
+
+### 2. Files Created & Modified
+- Created:
+  - `frontend/src/pages/FeaturesPage.tsx`
+  - `frontend/src/pages/AboutPage.tsx`
+  - `frontend/src/pages/ContactPage.tsx`
+  - `frontend/src/pages/TermsPage.tsx`
+  - `frontend/src/pages/PrivacyPage.tsx`
+  - `frontend/src/pages/PhotoCreditsPage.tsx`
+- Modified:
+  - `frontend/src/App.tsx`
+  - `frontend/scripts/copy-spa-routes.mjs`
+  - `frontend/walkthrough.md`
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npm.cmd run typecheck; npm.cmd run lint; npm.cmd run build
+```
+```text
+> clear-air-window-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+> clear-air-window-frontend@0.1.0 lint
+> eslint .
+
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+✓ 2157 modules transformed.
+dist/index.html                            1.53 kB │ gzip:   0.72 kB
+dist/assets/index-Bq_2Q9RD.css            61.51 kB │ gzip:  15.38 kB
+dist/assets/icons-vendor-CN3-hwdw.js      24.16 kB │ gzip:   5.40 kB
+dist/assets/react-vendor-Dg0SUdJn.js      52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-C6qOrbwR.js   154.90 kB │ gzip:  45.13 kB
+dist/assets/recharts-vendor-BSqpK0OF.js  418.25 kB │ gzip: 113.00 kB
+dist/assets/index-gal-FwuJ.js            422.74 kB │ gzip: 113.16 kB
+✓ built in 6.03s
+Copied SPA entry HTML for 13 routes + 404.html into dist/.
+```
+
+### 4. Browser Verification (`http://localhost:5173`, Desktop `1440×900` & Mobile `390×844`)
+- **Console & Page Errors:** `0` across all 6 new pages on desktop and mobile.
+- **Desktop (`1440×900`):** Tested all header links (`/features`, `/about`, `/contact`), all 3 footer Legal links (`/terms`, `/privacy`, `/credits`), Contact FAQ accordion toggle (`aria-expanded` `"false"` → `"true"`), confirmed zero fake `<form>` elements on `/contact`, verified header `<BrandLogo />` returns to `/`, and `0` horizontal overflow on every page.
+- **Mobile (`390×844`):** Verified clean stacked layout and `0` horizontal overflow (`maxRight: 375.2px <= 390px`) on `/features`, `/about`, `/contact`, and `/terms`.
+
+---
+
+## Redesign Phase 6 — Product Dashboard & Workspace Visual Upgrade (Completed)
+
+### 1. Summary
+Upgraded all 7 existing live product pages and their supporting domain components to the Clear Air Window brand design system (Deep Forest `#143A2F`, Muted Sage, Warm Off-White Canvas `#F6F5F0`, Charcoal Ink, Warm Stone borders, Atmospheric Blue `#245B7A`, `Plus Jakarta Sans` + `DM Sans` + `IBM Plex Mono`) while preserving 100% of existing API integration (`src/lib/api.ts`), strict TypeScript types (`src/types/api.ts`), decoupled confidence scoring, CPCB/CAMS disclosures, URL query state, simulation controls, and `X-Admin-Key` memory/sessionStorage behavior. A workspace-wide audit confirmed **0** remaining legacy `slate-*`, `teal-*`, or `indigo-*` Tailwind tokens inside `frontend/src/`.
+
+### 2. Files Modified (27 total)
+- **Dashboard & Comparison (Batch 1):**
+  - `frontend/src/components/dashboard/OverviewStats.tsx`
+  - `frontend/src/components/dashboard/GroundFilters.tsx`
+  - `frontend/src/components/dashboard/GroundCard.tsx`
+  - `frontend/src/pages/DashboardPage.tsx`
+  - `frontend/src/components/comparison/FactorBreakdownBars.tsx`
+  - `frontend/src/components/comparison/GroundSelector.tsx`
+  - `frontend/src/components/comparison/SimulationControls.tsx`
+  - `frontend/src/components/comparison/ComparisonColumn.tsx`
+  - `frontend/src/pages/ComparisonPage.tsx`
+- **Map & Analytics (Batch 2):**
+  - `frontend/src/components/maps/MapLegend.tsx`
+  - `frontend/src/components/maps/CampusAirMap.tsx`
+  - `frontend/src/pages/MapPage.tsx`
+  - `frontend/src/components/charts/HistoryTrendChart.tsx`
+  - `frontend/src/components/charts/ForecastWindowChart.tsx`
+  - `frontend/src/components/charts/GroundComparisonChart.tsx`
+  - `frontend/src/pages/AnalyticsPage.tsx`
+- **Recommendations, Methodology & Admin (Batch 3):**
+  - `frontend/src/components/recommendation/VerdictSummaryCard.tsx`
+  - `frontend/src/components/recommendation/StationWeightsTable.tsx`
+  - `frontend/src/components/recommendation/AuditTrailPanel.tsx`
+  - `frontend/src/pages/RecommendationPage.tsx`
+  - `frontend/src/pages/MethodologyPage.tsx`
+  - `frontend/src/components/admin/AdminAuthBar.tsx`
+  - `frontend/src/components/admin/SystemHealthPanel.tsx`
+  - `frontend/src/components/admin/IngestionRunsTable.tsx`
+  - `frontend/src/components/admin/GroundCrudPanel.tsx`
+  - `frontend/src/pages/AdminPage.tsx`
+- **Documentation:**
+  - `frontend/walkthrough.md`
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npm.cmd run typecheck; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npm.cmd run lint; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npm.cmd run build
+```
+```text
+> clear-air-window-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+
+> clear-air-window-frontend@0.1.0 lint
+> eslint .
+
+
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2157 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            1.53 kB │ gzip:   0.72 kB
+dist/assets/index-D1Bj_lRA.css            59.10 kB │ gzip:  14.78 kB
+dist/assets/icons-vendor-CN3-hwdw.js      24.16 kB │ gzip:   5.40 kB
+dist/assets/react-vendor-Dg0SUdJn.js      52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-C6qOrbwR.js   154.90 kB │ gzip:  45.13 kB
+dist/assets/recharts-vendor-BSqpK0OF.js  418.25 kB │ gzip: 113.00 kB
+dist/assets/index-BJ1FzhHJ.js            425.96 kB │ gzip: 113.27 kB
+✓ built in 5.97s
+Copied SPA entry HTML for 13 routes + 404.html into dist/.
+```
+
+Legacy token audit (`Get-ChildItem -Path frontend\src -Recurse -Include *.ts,*.tsx | Select-String -Pattern "(bg|text|border)-(slate|teal|indigo)-"`):
+```text
+Command exited with code 0.
+(No matches — 0 legacy slate/teal/indigo tokens remain in frontend/src.)
+```
+
+### 4. Browser Verification (`http://localhost:5173`, Desktop `1440×900` & Mobile `390×844`)
+- **JS/React Runtime Console Errors:** `0` across all 7 pages on desktop and mobile (offline `http://127.0.0.1:8000` API calls cleanly rendered branded `ErrorStateCard`s with `Code: NETWORK_ERROR`).
+- **Desktop (`1440×900`):** Verified `/dashboard`, `/compare`, `/map`, `/analytics`, `/recommendations`, `/methodology`, and `/admin` — consistent Forest/Sage/Warm Canvas styling, active `WorkspaceNav` indicator, deep-forest PM2.5 formula block and all 7 methodology sections, and `0` horizontal overflow (`maxRight <= 1440px`).
+- **Interactive Checks:**
+  - `/compare`: Clicking **Simulate Stale (+4 hrs)** updated URL to `?ageOffsetMins=240` and displayed `SIMULATION ACTIVE — STORED DATA UNCHANGED`; clicking **Reset Simulation** cleared the query param and removed the banner.
+  - `/admin`: Entering a test key with `sessionStorage` unchecked showed `Key Loaded (Memory Only)` and `Lock & Clear Key`; clicking **Lock & Clear Key** cleanly restored the locked state.
+- **Mobile (`390×844`):** Verified `/dashboard`, `/compare`, `/methodology`, and `/admin` — clean stacked layouts, `WorkspaceNav` within viewport bounds, `/methodology` tables contained cleanly inside `overflow-x-auto` wrappers, and `0` page-level horizontal overflow (`maxRight <= 375.2px`).
+
+### 5. Remaining Work
+- **Phase 7:** Full Responsiveness & Accessibility Audit across Desktop (`1440px`), Tablet (`768px`), and Mobile (`390px`) for all 14 routes, keyboard navigation, focus rings, contrast, and visual polish fixes.
+- **Phase 8:** Final End-to-End Testing (including live `ap-southeast-2` API verification if desired), cleanup, and Git commit/push instructions for PR into `main`.
+
+---
+
+## Redesign Phase 7 — Responsiveness & Accessibility Audit (Completed)
+
+### 1. Summary
+Conducted a comprehensive responsiveness, WCAG AA contrast, keyboard navigation, and WAI-ARIA audit across **Desktop (`1440×900`)**, **Tablet (`768×1024`)**, and **Mobile (`390×844`)** covering all **14 application routes**, and resolved every accessibility and responsive polish item discovered:
+- **WCAG AA Contrast:** Deepened `--color-ink-500` from `#687570` to `#57635e` (now `>= 5.2:1` on warm canvas `#f6f5f0`, muted `#efece4`, and white `#ffffff`), and raised muted footer text contrast (`text-sage-200/90`).
+- **Dark-Surface Focus Rings:** Added high-contrast light `:focus-visible` outlines (`#cadcd3`) inside `<footer>`, `.bg-forest-950`, and `.bg-forest-900` sections so keyboard Tab focus stays unmistakably visible on dark forest backgrounds.
+- **Keyboard Navigation & ARIA:**
+  - Added `tabIndex={-1}` on `<main id="main-content">` so activating the `"Skip to main content"` link reliably shifts focus into main content.
+  - Added `Escape`-key dismissal and mobile CTA auto-close to `Navbar`'s mobile menu drawer.
+  - Added WAI-ARIA Accordion semantics (`<h3>`, `aria-controls`, `role="region"`, `aria-labelledby`) to FAQ panels on `/contact`, and `aria-pressed` to filter/preset toggle buttons in `GroundFilters` and `SimulationControls`.
+- **Tablet (`768px`) & Mobile (`390px`) Polish:**
+  - Adjusted `Navbar` (`whitespace-nowrap`, `lg`-only tagline, compact `md` CTA) so all 4 top-level nav links and the Dashboard CTA fit on a single horizontal row (`64.8px`) at `768px`.
+  - Added `whitespace-nowrap` to shared button styles and `shrink-0` to `PageHeader` actions so buttons like `Refresh Status` never break across 2 lines at `768px`.
+  - Tuned `WorkspaceNav` spacing (`gap-0.5 px-2` below `lg`, `.no-scrollbar`) so all 7 workspace tabs fit unclipped on `768px` Tablet (`Admin` ends at `707.2px` inside `728.8px`) and scroll cleanly without an intrusive Windows scrollbar bar on `390px` Mobile.
+
+### 2. Files Modified
+- `frontend/src/index.css`
+- `frontend/src/components/common/BrandLogo.tsx`
+- `frontend/src/components/common/buttonStyles.ts`
+- `frontend/src/components/common/PageHeader.tsx`
+- `frontend/src/components/layout/AppShell.tsx`
+- `frontend/src/components/layout/Navbar.tsx`
+- `frontend/src/components/layout/WorkspaceNav.tsx`
+- `frontend/src/components/layout/Footer.tsx`
+- `frontend/src/pages/ContactPage.tsx`
+- `frontend/src/components/dashboard/GroundFilters.tsx`
+- `frontend/src/components/comparison/SimulationControls.tsx`
+- `frontend/walkthrough.md`
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npm.cmd run typecheck; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npm.cmd run lint; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npm.cmd run build
+```
+```text
+> clear-air-window-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+
+> clear-air-window-frontend@0.1.0 lint
+> eslint .
+
+
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2157 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            1.53 kB │ gzip:   0.72 kB
+dist/assets/index-BaQXm2pr.css            59.23 kB │ gzip:  14.84 kB
+dist/assets/icons-vendor-CN3-hwdw.js      24.16 kB │ gzip:   5.40 kB
+dist/assets/react-vendor-Dg0SUdJn.js      52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-C6qOrbwR.js   154.90 kB │ gzip:  45.13 kB
+dist/assets/recharts-vendor-BSqpK0OF.js  418.25 kB │ gzip: 113.00 kB
+dist/assets/index-7rU2JbCD.js            426.68 kB │ gzip: 113.53 kB
+✓ built in 6.90s
+Copied SPA entry HTML for 13 routes + 404.html into dist/.
+```
+
+### 4. Browser Verification (`http://localhost:5173`, Desktop `1440×900`, Tablet `768×1024`, Mobile `390×844`)
+- **JS/React Runtime Console Errors:** `0` across all 3 viewports and all 14 routes.
+- **Desktop (`1440×900`):** Verified `Tab` reveals `"Skip to main content"`, `Enter` moves focus to `<main id="main-content">`, visible focus rings across all top-nav stops, keyboard `Enter`/`Space` toggling on `/contact` FAQ `role="region"` panels, semantic landmarks (`header`, `nav`, `main`, `footer`), exactly `1` `<h1>` per route across all 14 routes, and `0` horizontal overflow (`maxRight <= 1440px`).
+- **Tablet (`768×1024`):** Verified single-row header (`64.8px`) with all 4 nav links + `Dashboard` CTA, single-line `Refresh Status` button (`132.6 × 29.6px`), all 7 `WorkspaceNav` tabs unclipped (`Admin` right edge `707.2px` inside `728.8px` nav container), and `0` horizontal overflow (`maxRight = 752.8px <= 768px`).
+- **Mobile (`390×844`):** Verified mobile drawer opens via `Open menu`, closes on `Escape` key (`aria-expanded="false"`), auto-closes on header `Dashboard` navigation, hidden clean horizontal scroll on `WorkspaceNav`, contained scrollable methodology tables, and `0` horizontal overflow across all 14 routes (`maxRight = 375.2px <= 390px`).
+
+### 5. Remaining Work
+- **Phase 8 — Final Testing & Delivery:** Final build/lint/typecheck verification, full route/link/live-API verification, stopping local dev server cleanly, and providing exact Windows CMD commands to commit, push `feat/ui`, and merge into `main` for AWS Amplify deployment.
+
+---
+
+## Redesign Phase 8 — Final Testing & Live Delivery Verification (Completed)
+
+### 1. Summary
+Executed full end-to-end live verification of the redesigned **Clear Air Window** frontend against the deployed **`ap-southeast-2` AWS API** (`https://8drgul00oh.execute-api.ap-southeast-2.amazonaws.com`, configured strictly inside gitignored `frontend/.env.local`), verified TypeScript strict compilation, ESLint, production build with all 13 SPA routes + `404.html`, verified repository hygiene (`feat/ui` branch, strictly `frontend/` changes only, zero secrets or hardcoded API URLs), and confirmed zero console errors, zero failed network requests, and zero horizontal overflow across Desktop and Mobile with live OpenAQ + Open-Meteo CAMS data.
+
+### 2. Security & Repository Hygiene Checks
+- **Active Git Branch:** `feat/ui` (`## feat/ui...origin/feat/ui`)
+- **Strict Ownership:** `git status -sb` confirms **100%** of modified and untracked files are inside `frontend/` — zero backend, infrastructure, `docs/`, or teammate files modified.
+- **Secret & Hardcoded URL Audit:**
+  - `git check-ignore -v frontend/.env.local` → `.gitignore:2:.env.* frontend/.env.local` (strictly ignored).
+  - Regex scan across `frontend/src` and `frontend/public` for `OPENAQ_API_KEY`, `ADMIN_API_KEY`, `AKIA...`, and hardcoded API hostnames → **0 matches**.
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npm.cmd run typecheck; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npm.cmd run lint; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npm.cmd run build; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; Set-Location ..; git status -sb
+```
+```text
+> clear-air-window-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+
+> clear-air-window-frontend@0.1.0 lint
+> eslint .
+
+
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2157 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            1.53 kB │ gzip:   0.72 kB
+dist/assets/index-BaQXm2pr.css            59.23 kB │ gzip:  14.84 kB
+dist/assets/icons-vendor-CN3-hwdw.js      24.16 kB │ gzip:   5.40 kB
+dist/assets/react-vendor-Dg0SUdJn.js      52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-C6qOrbwR.js   154.90 kB │ gzip:  45.13 kB
+dist/assets/recharts-vendor-BSqpK0OF.js  418.25 kB │ gzip: 113.00 kB
+dist/assets/index-CBUJIioP.js            426.71 kB │ gzip: 113.56 kB
+✓ built in 5.84s
+Copied SPA entry HTML for 13 routes + 404.html into dist/.
+```
+
+### 4. Final Live End-to-End Browser Verification (`http://localhost:5173` → Live `ap-southeast-2` AWS API)
+- **JS/React Console Errors:** `0` across Desktop (`1440×900`) and Mobile (`390×844`).
+- **Failed Network Requests (`>= 400` or CORS):** `0`.
+- **Homepage (`/`):** Rendered `"Live AWS API Connected · ap-southeast-2 · Latest ingest 18 Dec, 01:08 pm IST"`, live `LivePlatformPreview` ground cards (`Arun Jaitley Stadium` `105.1 µg/m³` / `High Confidence (90/100)`, `Guru Nanak College Ground` `44.0 µg/m³` / `High Confidence (85/100)`), and verified every Footer link (`Platform`, `Legal`, `Connect` with verified GitHub repo + contributors URLs, `target="_blank"`, `rel="noopener noreferrer"`).
+- **Dashboard (`/dashboard`):** Loaded all `4` live grounds (`PM2.5 Range 34.6–105.1 µg/m³`, `4/4` High Confidence) with raw `µg/m³`, indicative India CPCB badges, observed vs. ingested timestamps, station distances, CAMS 2-hour windows, and working confidence filters (`High` → 4, `Medium` → 0 + empty state, `All` → 4).
+- **Ground Comparison (`/compare`):** Loaded live `ComparisonColumn` cards + `FactorBreakdownBars` (`Leading Ground: Guru Nanak College Ground`). Clicking **Simulate Stale (+4 hrs)** displayed `"SIMULATION ACTIVE — STORED DATA UNCHANGED"` and dropped live confidence scores from `85/89/85/78` to `67/69/67/64`; clicking **Reset** restored live scores cleanly.
+- **Interactive Map (`/map`):** Rendered `904×540px` Leaflet map with `12` OSM tiles, ground markers, OpenAQ station markers, dashed distance connectors, and `4` monitoring stations within `25 km`.
+- **Analytics (`/analytics`):** Rendered all `4` Recharts charts (`15` real ingested records in 24h trend, 48h CAMS hourly forecast + top 2-hour slots, Ground-wise PM2.5 bar chart, Ground-wise Confidence bar chart).
+- **Recommendations (`/recommendations`):** Rendered `VerdictSummaryCard`, `Evaluated Ground Evidence`, `StationWeightsTable`, Ranked Forecast Practice Windows (#1–#3), and `Recommendation Audit Trail`.
+- **Admin (`/admin`):** Public `/v1/health` rendered `OK`, `v0.1.0`, `ap-southeast-2`, `Storage Backend: dynamodb`, `DynamoDB reachable: Yes`, and `"Protected operations locked"`.
+- **Mobile Live Spot-Check (`390×844`):** Verified `/`, `/dashboard`, `/compare`, and `/map` with live data loaded — `0` horizontal overflow (`pageMaxRight = 375.2px <= 390px`), `341.6px` Leaflet map, and contained scrollable station table.
+
+### 5. Status
+All 8 redesign phases are **complete, verified end-to-end against live AWS data, and ready to commit, push on `feat/ui`, and merge into `main` for AWS Amplify deployment**.
+
+---
+
+## Brand Logo Refresh — Standalone Open Sky Window & Airflow Ribbon (Completed)
+
+### 1. Summary
+Replaced the boxed icon tile with a bespoke, standalone **Open Sky Window & Airflow Ribbon** geometric SVG emblem across light surfaces (navbar, loading states, asset credits), dark forest surfaces (footer), static logo SVGs, and a high-contrast circular forest favicon for browser tabs.
+
+### 2. Files Modified
+- `frontend/src/components/common/BrandLogo.tsx`
+- `frontend/src/assets/logo.svg`
+- `frontend/public/logo.svg`
+- `frontend/public/favicon.svg`
+- `frontend/walkthrough.md`
+
+### 3. Verification
+- `npm.cmd run typecheck` (`tsc --noEmit`): **0 errors**
+- `npm.cmd run lint` (`eslint .`): **0 errors, 0 warnings**
+- `npm.cmd run build` (`vite build && node scripts/copy-spa-routes.mjs`): **✓ built in 5.84s**, `Copied SPA entry HTML for 13 routes + 404.html into dist/.`
+- Browser visual check (`http://localhost:5173/`, Desktop `1440×900`): Confirmed crisp standalone light header emblem + high-contrast dark footer emblem with **0** console errors.
+
+---
+
+## About Us Content Update — Verified Team, Mission & Vision (Completed)
+
+### 1. Summary
+Updated `frontend/src/pages/AboutPage.tsx` with the verified Amrita Vishwa Vidyapeetham (B.Tech CSE, 2024–2028) team introduction, **Our Mission**, **Our Vision**, full names and bios for all 4 team members (`Vangimalla Roopeswara Sai Reddy`, `Chukka Phaneendra Kumar`, `Dimple Hasini Palla`, `Lomada Sahithi`) paired with their verified project roles, and the closing motto banner (`"Together, We Learn. Together, We Innovate. Together, We Grow."`).
+
+### 2. Files Modified
+- `frontend/src/pages/AboutPage.tsx`
+- `frontend/walkthrough.md`
+
+### 3. Verification
+- `npm.cmd run typecheck` (`tsc --noEmit`): **0 errors**
+- `npm.cmd run lint` (`eslint .`): **0 errors, 0 warnings**
+- `npm.cmd run build` (`vite build && node scripts/copy-spa-routes.mjs`): **✓ built in 6.40s**, `Copied SPA entry HTML for 13 routes + 404.html into dist/.`
+- Browser verification (`http://localhost:5173/about`, Desktop `1440×900` & Mobile `390×844`): All sections verified cleanly with **0** console errors and **0** horizontal overflow (`Desktop maxRight: 1424.8px`, `Mobile maxRight: 375.2px`).
+- Added all 4 verified individual GitHub profile links (`@vangimallaroopeswarasaireddy`, `@chukkaphaneendra`, `@dimplehasinipalla`, `@Lomada-Sahithi`) directly onto each teammate's card with `target="_blank"`, `rel="noopener noreferrer"`, and mobile-safe pill truncation; verified `tsc --noEmit` (0 errors), `eslint .` (0 errors), `npm run build` (`4.83s`), and Desktop/Mobile browser QA (`0` console errors, `0` horizontal overflow).
+
+---
+
+## Dedicated Developer Profiles Page (`/developers`) — Completed
+
+### 1. Summary
+Created a dedicated `DeveloperProfilesPage.tsx` at `/developers` presenting all 4 Clear Air Window developers with their verified GitHub profile links, project roles, Amrita Vishwa Vidyapeetham context, and closing motto (`"Built with collaboration, creativity, and innovation."`). Wired the Footer `CONNECT -> Developer Profiles` link and the Contact & Support `Developer Profiles` card directly to `/developers`, and added `"developers"` to `frontend/scripts/copy-spa-routes.mjs` (`14 routes + 404.html`) for AWS Amplify refresh support.
+
+### 2. Files Created & Modified
+- Created: `frontend/src/pages/DeveloperProfilesPage.tsx`
+- Modified: `frontend/src/App.tsx`, `frontend/scripts/copy-spa-routes.mjs`, `frontend/src/components/layout/Footer.tsx`, `frontend/src/pages/ContactPage.tsx`, `frontend/walkthrough.md`
+
+### 3. Verification
+- `npm.cmd run typecheck` (`tsc --noEmit`): **0 errors**
+- `npm.cmd run lint` (`eslint .`): **0 errors, 0 warnings**
+- `npm.cmd run build` (`vite build && node scripts/copy-spa-routes.mjs`): **✓ built in 5.95s**, `Copied SPA entry HTML for 14 routes + 404.html into dist/.`
+- Browser QA (`http://localhost:5173`, Desktop `1440×900` & Mobile `390×844`): Verified Footer navigation `/` → `/developers`, Contact `/contact` → `/developers`, all 4 exact GitHub URLs with `target="_blank"` & `rel="noopener noreferrer"`, **0** console errors, and **0** horizontal overflow (`Desktop maxRight: 1424.8px`, `Mobile maxRight: 375.2px`).

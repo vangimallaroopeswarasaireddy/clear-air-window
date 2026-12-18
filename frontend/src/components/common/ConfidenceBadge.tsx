@@ -18,22 +18,22 @@ const BAND_STYLES: Record<
 > = {
   HIGH: {
     label: "High Confidence",
-    classes: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    classes: "bg-sage-100 text-forest-900 border-sage-200",
     icon: ShieldCheck,
   },
   MEDIUM: {
     label: "Medium Confidence",
-    classes: "bg-sky-50 text-sky-800 border-sky-200",
+    classes: "bg-sky-tint text-sky-accent border-sky-border",
     icon: SignalMedium,
   },
   LOW: {
     label: "Low Confidence",
-    classes: "bg-amber-50 text-amber-900 border-amber-200",
+    classes: "bg-amber-50 text-amber-900 border-amber-300",
     icon: AlertTriangle,
   },
   INSUFFICIENT: {
     label: "Insufficient Data",
-    classes: "bg-slate-100 text-slate-700 border-slate-300",
+    classes: "bg-surface-muted text-ink-700 border-stone-strong",
     icon: HelpCircle,
   },
 };
@@ -50,13 +50,13 @@ export function ConfidenceBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-semibold whitespace-nowrap ${sizeClass} ${config.classes}`}
+      className={`inline-flex items-center rounded-md border font-semibold whitespace-nowrap ${sizeClass} ${config.classes}`}
       title="Data confidence reflects monitoring evidence quality (distance, freshness, completeness, source reliability), independent of pollution severity."
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{config.label}</span>
       {typeof score === "number" && (
-        <span className="tabular-nums opacity-85">({score}/100)</span>
+        <span className="font-mono tabular-nums opacity-85">({score}/100)</span>
       )}
     </span>
   );

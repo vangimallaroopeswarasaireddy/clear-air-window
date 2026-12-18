@@ -27,11 +27,11 @@ interface CampusAirMapProps {
 }
 
 const FRESHNESS_COLORS: Record<FreshnessTier, string> = {
-  VERY_FRESH: "#059669",
-  FRESH: "#0d9488",
-  AGING: "#0284c7",
+  VERY_FRESH: "#174035",
+  FRESH: "#2b6a58",
+  AGING: "#245b7a",
   STALE: "#d97706",
-  EXPIRED: "#64748b",
+  EXPIRED: "#687570",
 };
 
 function isValidCoord(lat: number, lon: number): boolean {
@@ -113,7 +113,7 @@ export function CampusAirMap({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+    <div className="overflow-hidden rounded-xl border border-stone-border bg-surface shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
       <div className="h-[380px] w-full sm:h-[480px] lg:h-[540px]">
         <MapContainer
           center={initialCenter}
@@ -140,10 +140,10 @@ export function CampusAirMap({
                   [station.lat, station.lon],
                 ]}
                 pathOptions={{
-                  color: "#0284c7",
+                  color: "#245b7a",
                   weight: 2,
                   dashArray: "6 6",
-                  opacity: 0.8,
+                  opacity: 0.85,
                 }}
               >
                 <Tooltip sticky direction="top" opacity={0.95}>
@@ -164,20 +164,20 @@ export function CampusAirMap({
                 center={[station.lat, station.lon]}
                 radius={8}
                 pathOptions={{
-                  color: "#0f172a",
+                  color: "#18201d",
                   weight: station.isMonitor ? 2 : 1.5,
                   dashArray: station.isMonitor ? undefined : "3 3",
                   fillColor,
-                  fillOpacity: 0.9,
+                  fillOpacity: 0.92,
                 }}
               >
                 <Popup>
-                  <div className="min-w-[210px] space-y-1.5 text-xs text-slate-800">
+                  <div className="min-w-[210px] space-y-1.5 text-xs text-ink-900">
                     <div>
-                      <p className="font-bold text-slate-900">
+                      <p className="font-bold text-ink-900">
                         {station.name || station.stationId}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-ink-500">
                         {station.provider}
                         {station.owner ? ` · ${station.owner}` : ""}
                       </p>
@@ -206,7 +206,7 @@ export function CampusAirMap({
                       Freshness: <strong>{station.freshnessTier}</strong> (
                       {formatAgeMinutes(station.ageMins)})
                     </p>
-                    <div className="border-t border-slate-200 pt-1 text-[11px] text-slate-600">
+                    <div className="border-t border-stone-border pt-1 text-[11px] text-ink-600">
                       <p>Observed: {formatIstDateTime(station.observedAtUtc)}</p>
                       <p>Ingested: {formatIstDateTime(station.ingestedAtUtc)}</p>
                       <p className="font-mono text-[10px]">
@@ -232,17 +232,17 @@ export function CampusAirMap({
                   click: () => onSelectGround(ground.groundId),
                 }}
                 pathOptions={{
-                  color: isSelected ? "#134e4a" : "#334155",
+                  color: isSelected ? "#0f2a22" : "#4a5652",
                   weight: isSelected ? 3 : 2,
-                  fillColor: isSelected ? "#14b8a6" : "#cbd5e1",
+                  fillColor: isSelected ? "#2b6a58" : "#cbc6ba",
                   fillOpacity: 0.95,
                 }}
               >
                 <Popup>
-                  <div className="min-w-[210px] space-y-1.5 text-xs text-slate-800">
+                  <div className="min-w-[210px] space-y-1.5 text-xs text-ink-900">
                     <div>
-                      <p className="font-bold text-slate-900">{ground.name}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="font-bold text-ink-900">{ground.name}</p>
+                      <p className="text-[11px] text-ink-500">
                         {ground.city} · {ground.surface} ·{" "}
                         <span className="font-mono">{ground.groundId}</span>
                       </p>
@@ -260,28 +260,26 @@ export function CampusAirMap({
                             {snap.confidenceBand} ({snap.confidenceScore}/100)
                           </strong>
                         </p>
-                        <p className="text-[11px] text-slate-600">
+                        <p className="text-[11px] text-ink-600">
                           Observed: {formatIstDateTime(snap.observedAtUtc)}
                         </p>
                       </>
                     ) : (
-                      <p className="text-slate-600">
-                        No snapshot ingested yet.
-                      </p>
+                      <p className="text-ink-600">No snapshot ingested yet.</p>
                     )}
-                    <p className="font-mono text-[10px] text-slate-500">
+                    <p className="font-mono text-[10px] text-ink-500">
                       {ground.lat.toFixed(4)}, {ground.lon.toFixed(4)}
                     </p>
-                    <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-1.5">
+                    <div className="flex flex-wrap gap-3 border-t border-stone-border pt-1.5">
                       <Link
                         to={`/recommendations?groundIds=${encodeURIComponent(ground.groundId)}`}
-                        className="font-semibold text-teal-700 underline"
+                        className="font-semibold text-forest-800 underline"
                       >
                         Audit Trail
                       </Link>
                       <Link
                         to={`/analytics?groundId=${encodeURIComponent(ground.groundId)}`}
-                        className="font-semibold text-sky-700 underline"
+                        className="font-semibold text-sky-accent underline"
                       >
                         Analytics
                       </Link>

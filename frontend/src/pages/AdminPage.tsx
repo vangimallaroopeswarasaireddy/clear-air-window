@@ -4,6 +4,7 @@ import { getAdminIngestionStatus, getHealth } from "../lib/api";
 import { useAdminSession } from "../hooks/useAdminSession";
 import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
+import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import {
   EmptyStateCard,
@@ -44,14 +45,10 @@ export function AdminPage() {
         title="Admin & Operations"
         description="Inspect API health, upstream provider status, recent scheduled ingestion runs, and manage campus grounds using an X-Admin-Key stored solely in React state or tab sessionStorage."
         actions={
-          <button
-            type="button"
-            onClick={handleRefreshAll}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
+          <Button variant="secondary" size="sm" onClick={handleRefreshAll}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Refresh Status
-          </button>
+            <span>Refresh Status</span>
+          </Button>
         }
       />
 

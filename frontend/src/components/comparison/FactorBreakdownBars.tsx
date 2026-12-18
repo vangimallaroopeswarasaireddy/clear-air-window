@@ -24,28 +24,28 @@ export function FactorBreakdownBars({
       label: "Proximity (P)",
       value: breakdown.proximity,
       max: 35,
-      barClass: "bg-teal-600",
+      barClass: "bg-forest-800",
     },
     {
       key: "freshness",
       label: "Freshness (F)",
       value: breakdown.freshness,
       max: 35,
-      barClass: "bg-sky-600",
+      barClass: "bg-sky-accent",
     },
     {
       key: "completeness",
       label: "Completeness (M)",
       value: breakdown.completeness,
       max: 15,
-      barClass: "bg-emerald-600",
+      barClass: "bg-sage-600",
     },
     {
       key: "reliability",
       label: "Source Reliability (R)",
       value: breakdown.reliability,
       max: 15,
-      barClass: "bg-indigo-600",
+      barClass: "bg-forest-600",
     },
   ];
 
@@ -62,12 +62,12 @@ export function FactorBreakdownBars({
         return (
           <div key={factor.key} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700">{factor.label}</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
+              <span className="font-medium text-ink-700">{factor.label}</span>
+              <span className="font-mono font-semibold text-ink-900 tabular-nums">
                 {factor.value.toFixed(1)} / {factor.max}
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
               <div
                 className={`h-full rounded-full transition-all ${factor.barClass}`}
                 style={{ width: `${pct}%` }}
@@ -80,20 +80,20 @@ export function FactorBreakdownBars({
       {/* Disagreement Penalty (0 to -15) */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-slate-700">
+          <span className="font-medium text-ink-700">
             Disagreement Penalty (D_pen)
           </span>
           <span
-            className={`font-semibold tabular-nums ${
-              penaltyAbs > 0 ? "text-rose-700" : "text-slate-600"
+            className={`font-mono font-semibold tabular-nums ${
+              penaltyAbs > 0 ? "text-rose-700" : "text-ink-600"
             }`}
           >
             {breakdown.disagreementPenalty.toFixed(1)} / -15
           </span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
           <div
-            className="h-full rounded-full bg-rose-500 transition-all"
+            className="h-full rounded-full bg-rose-600 transition-all"
             style={{ width: `${penaltyPct}%` }}
           />
         </div>
@@ -107,8 +107,8 @@ export function FactorBreakdownBars({
 
       {/* Active Hard Caps */}
       {breakdown.activeCaps.length > 0 && (
-        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
+        <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-950">
             <AlertOctagon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Active Confidence Hard Cap(s)</span>
           </div>
@@ -116,7 +116,7 @@ export function FactorBreakdownBars({
             {breakdown.activeCaps.map((cap) => (
               <span
                 key={cap}
-                className="rounded border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-amber-950"
+                className="rounded border border-amber-300 bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-amber-950"
               >
                 {cap}
               </span>

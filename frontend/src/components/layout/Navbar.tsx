@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Activity,
+  ArrowRight,
   BarChart3,
   BookOpen,
   Compass,
@@ -12,89 +12,124 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
-import logoUrl from "../../assets/logo.svg";
+import { BrandLogo } from "../common/BrandLogo";
+import { ButtonLink } from "../common/Button";
+import { WORKSPACE_ROUTES } from "../../lib/siteLinks";
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-}
+const MAIN_NAV_ITEMS = [
+  { to: "/", label: "Home", end: true },
+  { to: "/features", label: "Features", end: false },
+  { to: "/about", label: "About Us", end: false },
+  { to: "/contact", label: "Contact & Support", end: false },
+] as const;
 
-const NAV_ITEMS: NavItem[] = [
+const WORKSPACE_QUICK_LINKS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/compare", label: "Compare", icon: GitCompare },
-  { to: "/map", label: "Map", icon: MapPin },
+  { to: "/compare", label: "Ground Comparison", icon: GitCompare },
+  { to: "/map", label: "Interactive Map", icon: MapPin },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/recommendations", label: "Recommendations", icon: Compass },
   { to: "/methodology", label: "Methodology", icon: BookOpen },
-  { to: "/admin", label: "Admin", icon: ShieldAlert },
-];
+  { to: "/admin", label: "Admin & Operations", icon: ShieldAlert },
+] as const;
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  const isInWorkspace = WORKSPACE_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-stone-border bg-surface/95 backdrop-blur-xs">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-4 lg:px-8">
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 focus:outline-none"
+          aria-label="Clear Air Window Home"
+          className="shrink-0 rounded-lg py-1"
         >
-          <img
-            src={logoUrl}
-            alt="Clear Air Window"
-            className="h-9 w-9 shrink-0 rounded-lg"
+          <BrandLogo
+            variant="light"
+            size="md"
+            showWordmark
+            showTagline
+            taglineClassName="hidden lg:block"
           />
-          <div className="leading-tight">
-            <span className="block text-sm font-bold tracking-tight text-slate-900 sm:text-base">
-              Clear Air Window
-            </span>
-            <span className="hidden text-[11px] font-medium text-slate-500 sm:block">
-              Confidence-Aware Air Intelligence
-            </span>
-          </div>
         </Link>
 
         <nav
-          aria-label="Primary Navigation"
-          className="hidden items-center gap-1 lg:flex"
+          aria-label="Main Navigation"
+          className="hidden items-center gap-1 md:flex"
         >
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-teal-50 text-teal-800"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
+          {MAIN_NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-150 lg:px-3.5 ${
+                  isActive
+                    ? "bg-sage-100 text-forest-900 font-semibold"
+                    : "text-ink-600 hover:bg-surface-muted/70 hover:text-ink-900"
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
-        <div className="flex items-center gap-2 lg:hidden">
-          <Link
+        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+          <ButtonLink
             to="/dashboard"
-            className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800"
+            variant={isInWorkspace ? "secondary" : "primary"}
+            size="sm"
+            className="whitespace-nowrap"
           >
-            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-            Live
-          </Link>
+            <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="lg:hidden">
+              {isInWorkspace ? "Workspace" : "Dashboard"}
+            </span>
+            <span className="hidden lg:inline">
+              {isInWorkspace ? "Live Workspace" : "Explore Dashboard"}
+            </span>
+            {!isInWorkspace && (
+              <ArrowRight className="hidden h-3.5 w-3.5 lg:inline" aria-hidden="true" />
+            )}
+          </ButtonLink>
+        </div>
+
+        <div className="flex items-center gap-2 md:hidden">
+          <ButtonLink
+            to="/dashboard"
+            variant="primary"
+            size="sm"
+            onClick={() => setMobileOpen(false)}
+          >
+            Dashboard
+          </ButtonLink>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
+            aria-controls="mobile-site-nav"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:bg-slate-100"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-border bg-surface text-ink-700 transition hover:bg-surface-muted/70"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -107,30 +142,59 @@ export function Navbar() {
 
       {mobileOpen && (
         <nav
+          id="mobile-site-nav"
           aria-label="Mobile Navigation"
-          className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden"
+          className="border-t border-stone-border bg-surface px-4 py-4 md:hidden"
         >
-          <div className="grid grid-cols-1 gap-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-500">
+                Navigation
+              </p>
+              {MAIN_NAV_ITEMS.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  end={item.end}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                    `block rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                       isActive
-                        ? "bg-teal-50 text-teal-800"
-                        : "text-slate-700 hover:bg-slate-100"
+                        ? "bg-sage-100 text-forest-900 font-semibold"
+                        : "text-ink-700 hover:bg-surface-muted/70"
                     }`
                   }
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
+                  {item.label}
                 </NavLink>
-              );
-            })}
+              ))}
+            </div>
+
+            <div className="space-y-1 border-t border-stone-border pt-3">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-500">
+                Live Platform Tools
+              </p>
+              {WORKSPACE_QUICK_LINKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                        isActive
+                          ? "bg-sage-100 text-forest-900 font-semibold"
+                          : "text-ink-700 hover:bg-surface-muted/70"
+                      }`
+                    }
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
           </div>
         </nav>
       )}

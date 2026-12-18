@@ -1,8 +1,8 @@
 /**
  * Post-build helper: copies dist/index.html to each SPA route directory
- * (e.g. dist/dashboard/index.html) and dist/404.html so direct loads and page
- * refreshes work cleanly on static CDNs (including AWS Amplify Gen 3 monorepos)
- * even when custom rewrite rules are not applied.
+ * (e.g. dist/dashboard/index.html, dist/features/index.html) and dist/404.html
+ * so direct loads and page refreshes work cleanly on static CDNs (including
+ * AWS Amplify Gen 3 monorepos) even when custom rewrite rules are not applied.
  */
 import { copyFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,6 +11,13 @@ const distDir = resolve(process.cwd(), "dist");
 const sourceHtml = resolve(distDir, "index.html");
 
 const spaRoutes = [
+  "features",
+  "about",
+  "contact",
+  "developers",
+  "terms",
+  "privacy",
+  "credits",
   "dashboard",
   "compare",
   "map",

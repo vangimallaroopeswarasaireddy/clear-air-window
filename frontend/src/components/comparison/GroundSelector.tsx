@@ -17,18 +17,18 @@ export function GroundSelector({
   maxSelect = 4,
 }: GroundSelectorProps) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+    <section className="rounded-xl border border-stone-border bg-surface p-4 shadow-[0_1px_2px_rgba(20,58,47,0.04)] sm:p-5">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">
+          <h2 className="font-display text-sm font-bold text-ink-900">
             Select Grounds to Compare
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-ink-600">
             Choose between {minSelect} and {maxSelect} campus grounds for
             side-by-side decoupled evaluation.
           </p>
         </div>
-        <span className="mt-1 inline-flex items-center self-start rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums sm:mt-0 sm:self-auto">
+        <span className="mt-1 inline-flex items-center self-start rounded-md border border-stone-border bg-surface-muted px-2.5 py-1 font-mono text-xs font-semibold text-ink-700 tabular-nums sm:mt-0 sm:self-auto">
           Selected: {selectedIds.length} / {maxSelect}
         </span>
       </div>
@@ -45,24 +45,24 @@ export function GroundSelector({
               onClick={() => onToggleGround(ground.groundId)}
               disabled={disableAdd}
               aria-pressed={isSelected}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                 isSelected
-                  ? "border-teal-700 bg-teal-50 text-teal-900"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  ? "border-forest-800 bg-sage-100 text-forest-950"
+                  : "border-stone-border bg-canvas/75 text-ink-700 hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
               }`}
             >
               <span
                 className={`flex h-4 w-4 items-center justify-center rounded border ${
                   isSelected
-                    ? "border-teal-700 bg-teal-700 text-white"
-                    : "border-slate-300 bg-white"
+                    ? "border-forest-800 bg-forest-800 text-white"
+                    : "border-stone-strong bg-surface"
                 }`}
               >
                 {isSelected && <Check className="h-3 w-3" aria-hidden="true" />}
               </span>
               <span>
                 {ground.name}{" "}
-                <span className="font-normal text-slate-500">
+                <span className="font-normal text-ink-500">
                   ({ground.city})
                 </span>
               </span>
@@ -72,8 +72,9 @@ export function GroundSelector({
       </div>
 
       {selectedIds.length < minSelect && (
-        <p className="mt-2.5 text-xs font-medium text-amber-800">
-          Select at least {minSelect} grounds to run `/v1/compare`.
+        <p className="mt-2.5 text-xs font-medium text-amber-900">
+          Select at least {minSelect} grounds to run{" "}
+          <code className="font-mono">/v1/compare</code>.
         </p>
       )}
     </section>

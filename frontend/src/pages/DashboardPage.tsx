@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { GitCompare, Info, PlusCircle } from "lucide-react";
 import { useGrounds } from "../hooks/useGrounds";
 import { useGroundWindowsMap } from "../hooks/useGroundWindowsMap";
+import { Button, ButtonLink } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import {
   EmptyStateCard,
@@ -80,19 +80,19 @@ export function DashboardPage() {
         title="Dashboard"
         description="Monitor raw PM2.5 concentrations (µg/m³) alongside decoupled data confidence scores, nearest station distances, observation ages, and ranked CAMS 2-hour practice windows."
         actions={
-          <Link
-            to={compareAllHref}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
-          >
+          <ButtonLink to={compareAllHref} variant="primary" size="sm">
             <GitCompare className="h-4 w-4" aria-hidden="true" />
-            Compare Grounds
-          </Link>
+            <span>Compare Grounds</span>
+          </ButtonLink>
         }
       />
 
       {/* Decoupled Axes & Scale Honesty Notice */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-sky-950">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
+      <div className="flex items-start gap-2.5 rounded-xl border border-sky-border bg-sky-tint/65 px-4 py-3 text-xs text-ink-900">
+        <Info
+          className="mt-0.5 h-4 w-4 shrink-0 text-sky-accent"
+          aria-hidden="true"
+        />
         <p className="leading-relaxed">
           <strong>Two separate axes:</strong> Data Confidence (0–100) measures
           evidence quality (station proximity, freshness, pollutant
@@ -140,19 +140,13 @@ export function DashboardPage() {
               description="The backend API responded cleanly, but no active grounds have been seeded or created yet. Register a ground via the Admin & Operations page or run the backend ground seeder — Clear Air Window never displays fabricated placeholder readings."
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Link
-                    to="/admin"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
-                  >
+                  <ButtonLink to="/admin" variant="primary" size="sm">
                     <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                    Open Admin &amp; Operations
-                  </Link>
-                  <Link
-                    to="/methodology"
-                    className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                  >
+                    <span>Open Admin &amp; Operations</span>
+                  </ButtonLink>
+                  <ButtonLink to="/methodology" variant="secondary" size="sm">
                     Read Methodology
-                  </Link>
+                  </ButtonLink>
                 </div>
               }
             />
@@ -161,16 +155,16 @@ export function DashboardPage() {
               title="No grounds match your current filters"
               description="Try clearing the city or confidence band filter to view all monitored campus grounds."
               action={
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     setSelectedCity("");
                     setSelectedConfidence("ALL");
                   }}
-                  className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   Clear All Filters
-                </button>
+                </Button>
               }
             />
           ) : (
