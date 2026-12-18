@@ -322,3 +322,9 @@ Completed the final two pages (**Data Sources & Methodology** at `/methodology` 
 - **Cause:** On the new AWS Amplify (`.amplify.app`) hosting platform, refreshing deep client-side routes (e.g. `/dashboard`) returned `Not Found` because SPA fallback is configured via `amplify.jsonc` in the app root (`frontend/`).
 - **Fix:** Added `frontend/amplify.jsonc` with `"spa_fallback": "/index.html"` and `"deploy": { "install": "npm ci", "build": "npm run build", "output_directory": "dist" }`.
 - **Verification:** Re-ran `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd run build` — all exited `0` (`built in 6.61s`, `0` errors, `0` warnings).
+
+
+## Post-Deploy Fix #2: Static Per-Route HTML Generation (`frontend/scripts/copy-spa-routes.mjs`)
+- **Cause:** Console-configured Amplify Gen 3 monorepo builds (`Root directory: frontend`) did not apply `frontend/amplify.jsonc` `spa_fallback`, causing direct refreshes on `/dashboard` to still return `Not Found`.
+- **Fix:** Added `frontend/scripts/copy-spa-routes.mjs` invoked at the end of `npm run build` (`vite build && node scripts/copy-spa-routes.mjs`) to copy `dist/index.html` into `dist/{dashboard,compare,map,analytics,recommendations,methodology,admin}/index.html` and `dist/404.html`. Every route now exists as a real static HTML entry point on Amplify's CDN while keeping clean `BrowserRouter` URLs and query parameters.
+- **Verification:** Ran `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd run build` — all exited `0` (`built in 6.29s`, confirmed all 7 route `index.html` files + `404.html` generated in `dist/`).
