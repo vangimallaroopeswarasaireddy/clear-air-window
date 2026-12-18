@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getHealth, isApiConfigured } from "../lib/api";
 import { useApiResource } from "../hooks/useApiResource";
+import { useGrounds } from "../hooks/useGrounds";
 import { formatIstDateTime } from "../lib/format";
 import { ButtonLink } from "../components/common/Button";
 import { ConfidenceBadge } from "../components/common/ConfidenceBadge";
@@ -121,6 +122,8 @@ const WHY_POINTS = [
 export function LandingPage() {
   const configured = isApiConfigured();
   const health = useApiResource((signal) => getHealth(signal), [], configured);
+  const groundsQuery = useGrounds();
+  const liveGrounds = groundsQuery.data?.grounds ?? [];
 
   return (
     <div className="space-y-20 py-2 sm:py-4">
@@ -179,7 +182,10 @@ export function LandingPage() {
         </div>
 
         <div className="lg:col-span-5">
-          <AtmosphericWindowVisual />
+          <AtmosphericWindowVisual
+            grounds={liveGrounds}
+            loading={groundsQuery.loading}
+          />
         </div>
       </section>
 
@@ -328,7 +334,10 @@ export function LandingPage() {
 
       {/* Section 5 — Platform Features Preview (Real Live Components) */}
       <div className="border-t border-stone-border pt-14">
-        <LivePlatformPreview />
+        <LivePlatformPreview
+          grounds={liveGrounds}
+          loading={groundsQuery.loading}
+        />
       </div>
 
       {/* Section 6 — Data Transparency */}
