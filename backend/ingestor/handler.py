@@ -14,7 +14,6 @@ from backend.adapters.dynamodb_repo import (
     ATTRIBUTIONS,
     get_dynamodb_repository,
     iso_utc,
-    parse_utc,
     ttl_epoch,
     utc_now,
 )
@@ -253,12 +252,7 @@ def handler(event, context):
                 repo.save_station_meta(sid, meta)
             for row in normalize_station(meta, meta["sensorMap"], live):
                 ensure_time(12)
-                inserted = repo.put_item(
-                    f"STATION#{sid}",
-                    f"OBS#{row['observedAtUtc']}#openaq",
-                    {**row, "ttl": ttl_epoch(30, parse_utc(row["observedAtUtc"]))},
-                    immutable=True,
-                )
+                inserted = repo.store_observation(row)
                 aq["recordsWritten" if inserted else "duplicatesSkipped"] += 1
     except OpenAQRateLimitError as exc:
         _error(aq, exc, http=True)
