@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Compass, Info, PlusCircle, RefreshCw } from "lucide-react";
+import { Compass, Info, Loader2, PlusCircle, RefreshCw } from "lucide-react";
 import { compareGrounds } from "../lib/api";
 import { formatIstDateTime } from "../lib/format";
 import { useApiResource } from "../hooks/useApiResource";
@@ -376,7 +376,23 @@ export function ComparisonPage() {
           )}
 
           {canCompare && compareQuery.data && (
-            <>
+            <div
+              aria-busy={compareQuery.loading}
+              className={`space-y-5 transition-opacity duration-150 ${
+                compareQuery.loading ? "opacity-60" : "opacity-100"
+              }`}
+            >
+              {compareQuery.loading && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex items-center gap-2 rounded-lg border border-sky-border bg-sky-tint px-3.5 py-2 text-xs font-semibold text-sky-accent"
+                >
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>Updating decoupled PM2.5 &amp; confidence scores...</span>
+                </div>
+              )}
+
               <section className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -434,7 +450,7 @@ export function ComparisonPage() {
                   />
                 ))}
               </div>
-            </>
+            </div>
           )}
         </>
       )}

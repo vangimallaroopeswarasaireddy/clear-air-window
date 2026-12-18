@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { getAdminIngestionStatus, getHealth } from "../lib/api";
 import { useAdminSession } from "../hooks/useAdminSession";
@@ -39,6 +39,17 @@ export function AdminPage() {
       (ingestionQuery.error.status === 401 ||
         ingestionQuery.error.status === 403),
   );
+
+  // Never keep a rejected key persisted in tab sessionStorage
+  useEffect(() => {
+    if (isAuthRejected && session.rememberInTab) {
+      try {
+        window.sessionStorage.removeItem("caw_admin_session_key");
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+  }, [isAuthRejected, session.rememberInTab]);
   const isAuthVerified = Boolean(
     session.isSignedIn && ingestionQuery.data && !isAuthRejected,
   );

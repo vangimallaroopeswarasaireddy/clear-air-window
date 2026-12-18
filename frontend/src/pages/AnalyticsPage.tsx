@@ -94,16 +94,22 @@ export function AnalyticsPage() {
     Boolean(selectedGround),
   );
 
-  const recentHistoryRows = useMemo(() => {
+  const { recentHistoryRows, gasOnlyCount } = useMemo(() => {
     const points = historyQuery.data?.points ?? [];
-    return [...points]
-      .filter((pt) => pt.pm25 !== null || pt.pm10 !== null)
+    const particulate = points.filter(
+      (pt) => pt.pm25 !== null || pt.pm10 !== null,
+    );
+    const sorted = [...particulate]
       .sort(
         (a, b) =>
           new Date(b.observedAtUtc).getTime() -
           new Date(a.observedAtUtc).getTime(),
       )
       .slice(0, 50);
+    return {
+      recentHistoryRows: sorted,
+      gasOnlyCount: points.length - particulate.length,
+    };
   }, [historyQuery.data]);
 
   const handleRefresh = () => {
@@ -279,7 +285,10 @@ export function AnalyticsPage() {
                 <p className="mt-0.5 text-xs text-ink-600">
                   Displaying the most recent {recentHistoryRows.length} ingested
                   particulate readings (newest first) with separate observation
-                  and retrieval timestamps.
+                  and retrieval timestamps
+                  {gasOnlyCount > 0
+                    ? ` (${gasOnlyCount} gas-only poll${gasOnlyCount === 1 ? "" : "s"} without PM2.5/PM10 omitted).`
+                    : "."}
                 </p>
 
                 <div className="mt-3 overflow-x-auto">

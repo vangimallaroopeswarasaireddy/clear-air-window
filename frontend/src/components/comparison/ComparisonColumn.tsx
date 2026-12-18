@@ -195,7 +195,7 @@ export function ComparisonColumn({
               Contributing Stations ({entry.contributors.length})
             </p>
             <div className="space-y-1">
-              {entry.contributors.slice(0, 3).map((c) => (
+              {entry.contributors.map((c) => (
                 <div
                   key={c.stationId}
                   className="flex flex-wrap items-center justify-between gap-1 rounded border border-stone-border/75 bg-canvas/70 px-2.5 py-1.5 text-[11px] text-ink-700"
