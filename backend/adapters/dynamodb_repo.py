@@ -14,6 +14,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from backend.api import schemas as s
 from backend.api.deps import APIError, _slugify_ground, build_simulation_state
+from backend.core import config as core_config
 from backend.core.confidence import evaluate_ground
 from backend.core.cpcb_bands import pm25_band
 from backend.core.freshness import age_minutes, freshness_tier
@@ -90,6 +91,36 @@ def _pollutants(item):
     return {key: item.get(key) for key in POLLUTANTS}
 
 
+def _merge_observations(rows):
+    """Build a read view of immutable records at the same station and timestamp."""
+    groups = {}
+    for row in sorted(
+        rows,
+        key=lambda r: ("#LATE#" in r.get("SK", ""), r["ingestedAtUtc"]),
+    ):
+        key = (row["stationId"], row["provider"], row["observedAtUtc"])
+        if key not in groups:
+            groups[key] = dict(row)
+            continue
+        combined = groups[key]
+        flags = set(combined.get("anomalyFlags", []))
+        added = False
+        for pollutant in POLLUTANTS:
+            if (
+                combined.get(pollutant) is None
+                and row.get(pollutant) is not None
+                and f"CONFLICTING_{pollutant.upper()}" not in flags
+            ):
+                combined[pollutant] = row[pollutant]
+                added = True
+        if added:
+            # Time the combined reading was fully available, not measurement time.
+            combined["ingestedAtUtc"] = max(
+                combined["ingestedAtUtc"], row["ingestedAtUtc"]
+            )
+    return sorted(groups.values(), key=lambda r: r["observedAtUtc"], reverse=True)
+
+
 def _version(ground):
     return iso_utc(ground.updatedAtUtc)
 
@@ -156,6 +187,45 @@ class DynamoDBRepository:
                 return False
             raise
         return True
+
+    def store_observation(self, row):
+        """Insert an immutable observation or a same-time missing-pollutant supplement.
+
+        An existing concentration is never replaced. Repeated messages are skipped.
+        """
+        pk = f"STATION#{row['stationId']}"
+        sk = f"OBS#{row['observedAtUtc']}#{row['provider']}"
+        data = {**row, "ttl": ttl_epoch(30, parse_utc(row["observedAtUtc"]))}
+        if self.put_item(pk, sk, data, immutable=True):
+            return True
+
+        combined = _merge_observations(self.query(pk, sk))
+        if not combined:
+            # An eventually consistent read may briefly miss the prior write.
+            # Do not invent a supplement; the next scheduled poll can retry.
+            return False
+        stored = combined[0]
+        flags = set(stored.get("anomalyFlags", []))
+        missing = {
+            name: row[name]
+            for name in POLLUTANTS
+            if stored.get(name) is None
+            and row.get(name) is not None
+            and f"CONFLICTING_{name.upper()}" not in flags
+        }
+        if not missing:
+            return False
+
+        # Additional immutable item, one deterministic key for this set of fields.
+        # Both the original and supplemental items retain their actual ingestion time.
+        supplement = {
+            **data,
+            **dict.fromkeys(POLLUTANTS),
+            **missing,
+            "anomalyFlags": [],
+        }
+        suffix = "-".join(sorted(missing))
+        return self.put_item(pk, f"{sk}#LATE#{suffix}", supplement, immutable=True)
 
     def list_catalog(self, city=None, include_inactive=False):
         grounds = [
@@ -286,19 +356,44 @@ class DynamoDBRepository:
         ]
 
     def _latest(self, station_id):
-        rows = self.query(f"STATION#{station_id}", "OBS#", descending=True, limit=20)
-        valid = [
-            r
-            for r in rows
-            if age_minutes(parse_utc(r["observedAtUtc"]), utc_now()) is not None
+        pk = f"STATION#{station_id}"
+        now = utc_now()
+        # Search the whole current-evidence window, not just an arbitrary number
+        # of recent rows. A newer PM10-only observation must not hide usable PM2.5.
+        rows = self.query(
+            pk,
+            bounds=(
+                f"OBS#{iso_utc(now - timedelta(minutes=core_config.STALE_MAX_MIN))}",
+                f"OBS#{iso_utc(now + timedelta(minutes=core_config.FUTURE_TOLERANCE_MIN))}#\uffff",
+            ),
+            descending=True,
+        )
+        current = [
+            row
+            for row in _merge_observations(rows)
+            if age_minutes(parse_utc(row["observedAtUtc"]), now) is not None
+        ]
+        for field in ("pm25", "pm10"):
+            for row in current:
+                if row.get(field) is not None:
+                    return row
+
+        # Preserve older evidence if no current PM reading exists. The scoring
+        # engine will apply its normal expired-data cap or model fallback.
+        historic = [
+            row
+            for row in _merge_observations(
+                self.query(pk, "OBS#", descending=True, limit=20)
+            )
+            if age_minutes(parse_utc(row["observedAtUtc"]), now) is not None
         ]
         return next(
             (
-                r
-                for r in valid
-                if r.get("pm25") is not None or r.get("pm10") is not None
+                row
+                for row in historic
+                if row.get("pm25") is not None or row.get("pm10") is not None
             ),
-            valid[0] if valid else None,
+            historic[0] if historic else None,
         )
 
     def _station_data(self, ground, radius=None):
@@ -462,7 +557,10 @@ class DynamoDBRepository:
                     f"OBS#{iso_utc(now)}#\uffff",
                 ),
             )
-            points.extend(s.ObservationHistoryPoint.model_validate(r) for r in rows)
+            points.extend(
+                s.ObservationHistoryPoint.model_validate(r)
+                for r in _merge_observations(rows)
+            )
         points.sort(key=lambda r: (r.observedAtUtc, r.stationId))
         return s.ObservationHistoryResponse(
             groundId=ground_id,

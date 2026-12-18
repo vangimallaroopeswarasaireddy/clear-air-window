@@ -5,9 +5,17 @@ from __future__ import annotations
 import math
 from datetime import timedelta
 
-from backend.adapters.dynamodb_repo import POLLUTANTS, iso_utc, parse_utc, utc_now
+from backend.adapters.dynamodb_repo import (
+    POLLUTANTS,
+    iso_utc,
+    parse_utc,
+    utc_now,
+)
 from backend.adapters.open_meteo_client import get_air_quality_forecast
-from backend.adapters.openaq_client import get_latest_measurements, get_station_sensors
+from backend.adapters.openaq_client import (
+    get_latest_measurements,
+    get_station_sensors,
+)
 from backend.core.distance import haversine_km, validate_coordinates
 from backend.core.freshness import age_minutes, freshness_tier
 
@@ -19,19 +27,25 @@ FORECAST_MAPPING = {
     "carbon_monoxide": "co",
     "ozone": "o3",
 }
+
 SENSOR_CACHE_HOURS = 24
 MAX_STATIONS_PER_GROUND = 4
+INACTIVE_AFTER_MINUTES = 24 * 60
 
 
 def _unit_factor(unit):
     if not isinstance(unit, str):
         return None
+
     unit = unit.strip().lower().replace("μ", "u").replace("µ", "u").replace("³", "3")
+
     if unit == "ug/m3":
         return 1
+
     if unit == "mg/m3":
         return 1000
-    # Mixing ratios (ppm/ppb) cannot be safely converted without more information.
+
+    # Mixing ratios require additional conversion information.
     return None
 
 
@@ -50,17 +64,27 @@ def valid_value(value):
 
 def get_freshness(observed_at, now=None):
     try:
-        age = age_minutes(parse_utc(observed_at), now or utc_now())
+        age = age_minutes(
+            parse_utc(observed_at),
+            now or utc_now(),
+        )
     except (ValueError, TypeError, AttributeError):
         age = None
-    return (round(age, 2) if age is not None else None, freshness_tier(age).value)
+
+    return (
+        round(age, 2) if age is not None else None,
+        freshness_tier(age).value,
+    )
 
 
 def _reading(value, unit):
     factor = _unit_factor(unit)
+
     if factor is None or not valid_value(value):
         return None
+
     converted = value * factor
+
     return converted if valid_value(converted) else None
 
 
@@ -77,10 +101,14 @@ def sensor_map(sensors):
 
 def station_metadata(station, cached=None):
     coordinates = station.get("coordinates") or {}
+
     lat = float(coordinates["latitude"])
     lon = float(coordinates["longitude"])
+
     validate_coordinates(lat, lon)
+
     owner = station.get("owner")
+
     name = (
         owner.get("name")
         if isinstance(owner, dict)
@@ -88,7 +116,9 @@ def station_metadata(station, cached=None):
         if isinstance(owner, str)
         else None
     )
+
     monitor = station.get("isMonitor") is True
+
     return {
         "stationId": str(station["id"]),
         "name": station.get("name"),
@@ -108,6 +138,7 @@ def station_metadata(station, cached=None):
 
 def _cache_current(meta, now):
     stamp = meta.get("sensorMapUpdatedAtUtc")
+
     return bool(
         meta.get("sensorMap")
         and stamp
@@ -115,51 +146,89 @@ def _cache_current(meta, now):
     )
 
 
-def cached_station_metadata(repo, station, call=get_station_sensors):
-    """Reuse META sensorMap; fetch sensor details only when missing/expired."""
+def cached_station_metadata(
+    repo,
+    station,
+    call=get_station_sensors,
+):
+    """Reuse cached sensor metadata until it expires."""
+
     station_id = str(station["id"])
+
     cached = repo.station_meta(station_id)
+
     meta = station_metadata(station, cached)
+
     now = utc_now()
+
     if not _cache_current(meta, now):
         inline = sensor_map(station.get("sensors") or [])
+
         meta["sensorMap"] = inline or sensor_map(call(station["id"]))
+
         meta["sensorMapUpdatedAtUtc"] = iso_utc(now)
+
     repo.save_station_meta(station_id, meta)
+
     return meta
 
 
-def normalize_station(station, sensors=None, measurements=None, now=None):
-    """Group only measurements with identical observation timestamps.
+def normalize_station(
+    station,
+    sensors=None,
+    measurements=None,
+    now=None,
+):
+    """Group only measurements with identical observation timestamps."""
 
-    Never combine pollutants sampled at different times into a single reading.
-    """
     now = now or utc_now()
+
     meta = station if "stationId" in station else station_metadata(station)
+
     if sensors is None:
         sensors = meta.get("sensorMap") or sensor_map(
             get_station_sensors(meta["stationId"])
         )
+
     if measurements is None:
         measurements = get_latest_measurements(meta["stationId"])
+
     groups = {}
+
     for measurement in measurements:
-        parameter = sensors.get(str(measurement.get("sensorsId")), {})
+        parameter = sensors.get(
+            str(measurement.get("sensorsId")),
+            {},
+        )
+
         pollutant = parameter.get("name")
+
         if pollutant not in POLLUTANTS:
             continue
-        value = _reading(measurement.get("value"), parameter.get("units"))
+
+        value = _reading(
+            measurement.get("value"),
+            parameter.get("units"),
+        )
+
         if value is None:
             continue
+
         timestamp = (measurement.get("datetime") or {}).get("utc")
+
         try:
             observed = parse_utc(timestamp)
+
         except (ValueError, TypeError, AttributeError):
             continue
+
         age, tier = get_freshness(observed, now)
+
         if age is None or observed <= now - timedelta(days=30):
             continue
+
         key = iso_utc(observed)
+
         record = groups.setdefault(
             key,
             {
@@ -179,35 +248,60 @@ def normalize_station(station, sensors=None, measurements=None, now=None):
                 **dict.fromkeys(POLLUTANTS),
             },
         )
-        # A conflicting duplicate is not silently averaged. Keep one reading and flag it.
+
+        # Flag conflicting readings instead of averaging them.
         if record[pollutant] is not None and record[pollutant] != value:
             record[pollutant] = None
+
             flag = f"CONFLICTING_{pollutant.upper()}"
+
             if flag not in record["anomalyFlags"]:
                 record["anomalyFlags"].append(flag)
+
         elif f"CONFLICTING_{pollutant.upper()}" not in record["anomalyFlags"]:
             record[pollutant] = value
+
     return [
         record
         for record in groups.values()
-        if any(record[p] is not None for p in POLLUTANTS)
+        if any(record[pollutant] is not None for pollutant in POLLUTANTS)
     ]
 
 
-def normalize_forecast(latitude, longitude, data=None, now=None):
+def normalize_forecast(
+    latitude,
+    longitude,
+    data=None,
+    now=None,
+):
     now = now or utc_now()
+
     if data is None:
-        data = get_air_quality_forecast(latitude, longitude)
+        data = get_air_quality_forecast(
+            latitude,
+            longitude,
+        )
+
     if data.get("utc_offset_seconds", 0) != 0:
         raise ValueError("Expected UTC forecast times.")
+
     hourly = data["hourly"]
     units = data.get("hourly_units", {})
-    first_hour = now.replace(minute=0, second=0, microsecond=0)
+
+    first_hour = now.replace(
+        minute=0,
+        second=0,
+        microsecond=0,
+    )
+
     records = []
+
     for index, target_time in enumerate(hourly["time"]):
         target = parse_utc(target_time)
+
         if target < first_hour or target >= first_hour + timedelta(hours=49):
             continue
+
         record = {
             "targetHourUtc": iso_utc(target),
             "ingestedAtUtc": iso_utc(now),
@@ -218,35 +312,100 @@ def normalize_forecast(latitude, longitude, data=None, now=None):
             "modelResKm": 45,
             "modelRunUtc": None,
         }
+
         for original, normalized in FORECAST_MAPPING.items():
             values = hourly.get(original) or []
+
             record[normalized] = _reading(
-                values[index] if index < len(values) else None, units.get(original)
+                values[index] if index < len(values) else None,
+                units.get(original),
             )
-        if any(record[p] is not None for p in POLLUTANTS):
+
+        if any(record[pollutant] is not None for pollutant in POLLUTANTS):
             records.append(record)
+
     return records
 
 
 def nearby_candidates(ground, stations):
+    """Select nearby active stations and prioritize current data."""
+
+    now = utc_now()
+
     candidates = []
     seen = set()
+
     for station in stations:
         try:
             meta = station_metadata(station)
-            if meta["isMobile"] or meta["stationId"] in seen:
+
+            # Ignore mobile, duplicate and explicitly inactive stations.
+            if (
+                meta["isMobile"]
+                or meta["stationId"] in seen
+                or station.get("isActive") is False
+                or station.get("active") is False
+            ):
                 continue
-            distance = haversine_km(ground.lat, ground.lon, meta["lat"], meta["lon"])
-        except (ValueError, KeyError, TypeError, OverflowError):
+
+            distance = haversine_km(
+                ground.lat,
+                ground.lon,
+                meta["lat"],
+                meta["lon"],
+            )
+
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            OverflowError,
+        ):
             continue
+
+        # Check the most recent reported measurement timestamp.
+        last_report = station.get("datetimeLast")
+        age = None
+
+        if isinstance(last_report, dict):
+            timestamp = last_report.get("utc")
+
+            if timestamp:
+                try:
+                    age = age_minutes(
+                        parse_utc(timestamp),
+                        now,
+                    )
+
+                except (
+                    ValueError,
+                    TypeError,
+                    AttributeError,
+                ):
+                    age = None
+
+        # Exclude stations that have not reported for over 24 hours.
+        if age is not None and age > INACTIVE_AFTER_MINUTES:
+            continue
+
         if distance <= ground.maxRadiusKm:
             seen.add(meta["stationId"])
-            candidates.append((distance, station))
+
+            current = age is not None and freshness_tier(age).value != "EXPIRED"
+
+            candidates.append((not current, distance, station))
+
+    # Prioritize current observations, reference monitors and distance.
     candidates.sort(
         key=lambda item: (
-            item[1].get("isMonitor") is not True,
             item[0],
-            str(item[1]["id"]),
+            item[2].get("isMonitor") is not True,
+            item[1],
+            str(item[2]["id"]),
         )
     )
-    return candidates[:MAX_STATIONS_PER_GROUND]
+
+    return [
+        (distance, station)
+        for _, distance, station in candidates[:MAX_STATIONS_PER_GROUND]
+    ]

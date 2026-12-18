@@ -1,4 +1,3 @@
-
 import os
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -17,7 +16,7 @@ class OpenAQRateLimitError(RuntimeError):
 @lru_cache(maxsize=1)
 def get_api_key():
     # Local development
-    api_key = os.getenv("OPENAQ_API_KEY")
+    api_key = os.getenv("OPENAQ_API_KEY", "").strip()
 
     if api_key:
         return api_key
@@ -41,7 +40,12 @@ def get_api_key():
         WithDecryption=True,
     )
 
-    return response["Parameter"]["Value"]
+    api_key = response["Parameter"]["Value"].strip()
+
+    if not api_key:
+        raise ValueError("OpenAQ API key is empty")
+
+    return api_key
 
 
 def get_headers():
