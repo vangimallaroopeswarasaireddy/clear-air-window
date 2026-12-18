@@ -52,14 +52,34 @@ export function AtmosphericWindowVisual({
 
   if (loading && grounds.length === 0) {
     return (
-      <div className="rounded-xl border border-stone-border bg-surface p-6 shadow-[0_2px_10px_rgba(20,58,47,0.05)]">
-        <div className="flex items-center gap-2.5 text-sm font-medium text-ink-600">
-          <Loader2
-            className="h-4 w-4 animate-spin text-forest-800"
-            aria-hidden="true"
-          />
-          <span>Loading live campus snapshot from AWS...</span>
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-[376px] flex-col justify-between rounded-xl border border-stone-border bg-surface p-5 shadow-[0_2px_10px_rgba(20,58,47,0.05)] sm:p-6"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2 border-b border-stone-border pb-3.5">
+            <div className="flex items-center gap-2 text-sm font-medium text-ink-600">
+              <Loader2
+                className="h-4 w-4 animate-spin text-forest-800"
+                aria-hidden="true"
+              />
+              <span>Loading live campus snapshot from AWS...</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-[68px] animate-pulse rounded-lg border border-stone-border bg-canvas/80" />
+            <div className="h-[68px] animate-pulse rounded-lg border border-stone-border bg-canvas/80" />
+          </div>
+          <div className="space-y-2">
+            <div className="h-12 animate-pulse rounded-lg border border-stone-border bg-canvas/60" />
+            <div className="h-12 animate-pulse rounded-lg border border-stone-border bg-canvas/60" />
+            <div className="h-12 animate-pulse rounded-lg border border-stone-border bg-canvas/60" />
+          </div>
         </div>
+        <p className="pt-3 text-xs text-ink-500">
+          Connecting to live OpenAQ and Open-Meteo CAMS monitoring pipeline...
+        </p>
       </div>
     );
   }
@@ -184,7 +204,7 @@ export function AtmosphericWindowVisual({
               className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-canvas/75"
             >
               <div className="min-w-0">
-                <p className="truncate font-display text-xs font-bold text-ink-900 sm:text-sm">
+                <p className="font-display text-xs leading-snug font-bold text-ink-900 sm:text-sm">
                   {ground.name}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink-500">

@@ -41,10 +41,24 @@ export function AnalyticsPage() {
   );
 
   const selectedGroundId = searchParams.get("groundId") ?? "";
+  const [invalidGroundNotice, setInvalidGroundNotice] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     const first = grounds[0];
-    if (!selectedGroundId && first) {
+    if (!first) {
+      return;
+    }
+    const matchesExisting = grounds.some(
+      (g) => g.groundId === selectedGroundId,
+    );
+    if (!selectedGroundId || !matchesExisting) {
+      if (selectedGroundId && !matchesExisting) {
+        setInvalidGroundNotice(
+          `Ground "${selectedGroundId}" was not found. Showing ${first.name} instead.`,
+        );
+      }
       const next = new URLSearchParams(searchParams);
       next.set("groundId", first.groundId);
       setSearchParams(next, { replace: true });
@@ -57,6 +71,7 @@ export function AnalyticsPage() {
   );
 
   const handleGroundChange = (groundId: string) => {
+    setInvalidGroundNotice(null);
     const next = new URLSearchParams(searchParams);
     next.set("groundId", groundId);
     setSearchParams(next, { replace: true });
@@ -78,6 +93,18 @@ export function AnalyticsPage() {
     [selectedGroundId, forecastHours],
     Boolean(selectedGround),
   );
+
+  const recentHistoryRows = useMemo(() => {
+    const points = historyQuery.data?.points ?? [];
+    return [...points]
+      .filter((pt) => pt.pm25 !== null || pt.pm10 !== null)
+      .sort(
+        (a, b) =>
+          new Date(b.observedAtUtc).getTime() -
+          new Date(a.observedAtUtc).getTime(),
+      )
+      .slice(0, 50);
+  }, [historyQuery.data]);
 
   const handleRefresh = () => {
     groundsQuery.refetch();
@@ -106,12 +133,21 @@ export function AnalyticsPage() {
         />
         <p className="leading-relaxed">
           <strong>Zero synthetic history:</strong> Historical trend charts plot
-          only immutable real observations stored by the ingestion pipeline (
-          <code className="font-mono text-[11px]">hasRealHistory</code>). When
-          insufficient history exists, an honest empty state is shown. Model
-          forecasts are plotted separately from ground-station measurements.
+          only immutable real observations stored by the scheduled ingestion
+          pipeline. When insufficient history exists, an honest empty state is
+          shown. Model forecasts are plotted separately from ground-station
+          measurements.
         </p>
       </div>
+
+      {invalidGroundNotice && (
+        <div
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
+        >
+          {invalidGroundNotice}
+        </div>
+      )}
 
       {groundsQuery.loading && !groundsQuery.data && (
         <LoadingCard message="Loading campus grounds for analytics..." />
@@ -157,14 +193,19 @@ export function AnalyticsPage() {
             </label>
 
             <div className="flex flex-wrap items-center gap-4">
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-700">
+              <div
+                role="group"
+                aria-label="History time window"
+                className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-700"
+              >
                 <span>History:</span>
                 {HISTORY_WINDOWS.map((opt) => (
                   <button
                     key={opt.hours}
                     type="button"
                     onClick={() => setHistoryHours(opt.hours)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    aria-pressed={historyHours === opt.hours}
+                    className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:px-2.5 sm:py-1 ${
                       historyHours === opt.hours
                         ? "border-forest-800 bg-forest-800 text-white"
                         : "border-stone-border bg-canvas/80 text-ink-700 hover:bg-surface-muted"
@@ -175,14 +216,19 @@ export function AnalyticsPage() {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-700">
+              <div
+                role="group"
+                aria-label="Forecast horizon"
+                className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-700"
+              >
                 <span>Forecast:</span>
                 {FORECAST_HORIZONS.map((opt) => (
                   <button
                     key={opt.hours}
                     type="button"
                     onClick={() => setForecastHours(opt.hours)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    aria-pressed={forecastHours === opt.hours}
+                    className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:px-2.5 sm:py-1 ${
                       forecastHours === opt.hours
                         ? "border-sky-accent bg-sky-accent text-white"
                         : "border-stone-border bg-canvas/80 text-ink-700 hover:bg-surface-muted"
@@ -225,16 +271,15 @@ export function AnalyticsPage() {
 
           <GroundComparisonChart grounds={grounds} />
 
-          {historyQuery.data?.hasRealHistory &&
-            historyQuery.data.points.length > 0 && (
+          {historyQuery.data?.hasRealHistory && recentHistoryRows.length > 0 && (
               <section className="rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
                 <h2 className="font-display text-sm font-bold text-ink-900">
-                  Observation History Records ({historyQuery.data.count})
+                  Observation History Records ({recentHistoryRows.length})
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-600">
-                  Displaying the most recent{" "}
-                  {Math.min(50, historyQuery.data.points.length)} ingested rows
-                  with separate observation and retrieval timestamps.
+                  Displaying the most recent {recentHistoryRows.length} ingested
+                  particulate readings (newest first) with separate observation
+                  and retrieval timestamps.
                 </p>
 
                 <div className="mt-3 overflow-x-auto">
@@ -250,7 +295,7 @@ export function AnalyticsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">
-                      {historyQuery.data.points.slice(0, 50).map((pt, idx) => (
+                      {recentHistoryRows.map((pt, idx) => (
                         <tr
                           key={`${pt.stationId}-${pt.observedAtUtc}-${idx}`}
                         >

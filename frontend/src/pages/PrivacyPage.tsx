@@ -44,7 +44,8 @@ export function PrivacyPage() {
 
         <section className="space-y-2">
           <h2 className="font-display text-base font-bold text-ink-900">
-            3. Admin Session Handling (`/admin`)
+            3. Admin Session Handling (
+            <code className="font-mono text-sm">/admin</code>)
           </h2>
           <p>
             Authorized maintainers who use the Admin &amp; Operations page enter

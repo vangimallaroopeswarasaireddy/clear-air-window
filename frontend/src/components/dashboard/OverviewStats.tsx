@@ -4,11 +4,19 @@ import type { GroundItem } from "../../types/api";
 
 interface OverviewStatsProps {
   grounds: GroundItem[];
+  totalRegisteredCount?: number;
+  isFiltered?: boolean;
   generatedAtUtc: string | null;
 }
 
-export function OverviewStats({ grounds, generatedAtUtc }: OverviewStatsProps) {
+export function OverviewStats({
+  grounds,
+  totalRegisteredCount,
+  isFiltered = false,
+  generatedAtUtc,
+}: OverviewStatsProps) {
   const totalGrounds = grounds.length;
+  const registeredTotal = totalRegisteredCount ?? totalGrounds;
   const highOrMediumCount = grounds.filter((g) => {
     const band = g.latestSnapshot?.confidenceBand;
     return band === "HIGH" || band === "MEDIUM";
@@ -23,16 +31,24 @@ export function OverviewStats({ grounds, generatedAtUtc }: OverviewStatsProps) {
     .map((g) => g.latestSnapshot?.estimatedPm25)
     .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
 
+  const minPm25 = pm25Values.length > 0 ? Math.min(...pm25Values) : null;
+  const maxPm25 = pm25Values.length > 0 ? Math.max(...pm25Values) : null;
   const pm25RangeLabel =
-    pm25Values.length > 0
-      ? `${Math.min(...pm25Values).toFixed(1)}–${Math.max(...pm25Values).toFixed(1)} µg/m³`
+    minPm25 !== null && maxPm25 !== null
+      ? minPm25 === maxPm25
+        ? `${minPm25.toFixed(1)} µg/m³`
+        : `${minPm25.toFixed(1)}–${maxPm25.toFixed(1)} µg/m³`
       : "No readings yet";
 
   const cards = [
     {
-      label: "Active Grounds",
-      value: String(totalGrounds),
-      helper: "Campus grounds loaded from API",
+      label: isFiltered ? "Filtered Grounds" : "Active Grounds",
+      value: isFiltered
+        ? `${totalGrounds} / ${registeredTotal}`
+        : String(totalGrounds),
+      helper: isFiltered
+        ? "Matching active city / confidence filters"
+        : "Campus grounds loaded from API",
       icon: MapPin,
       accent: "border-sage-200 bg-sage-50 text-forest-800",
     },

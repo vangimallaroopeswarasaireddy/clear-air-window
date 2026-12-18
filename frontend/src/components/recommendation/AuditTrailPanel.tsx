@@ -15,8 +15,29 @@ export function AuditTrailPanel({
     g.breakdown.activeCaps.map((cap) => `${g.groundName}: ${cap}`),
   );
 
-  const perGroundDisclosures = recommendation.groundsEvaluated.flatMap((g) =>
-    g.disclosures.map((d) => `${g.groundName}: ${d}`),
+  // Deduplicate top-level missingDataDisclosures (which use groundId prefixes)
+  // against per-ground disclosures (which use readable groundName prefixes).
+  const groundNameById = new Map(
+    recommendation.groundsEvaluated.map((g) => [g.groundId, g.groundName]),
+  );
+  const uniqueDisclosures = Array.from(
+    new Set([
+      ...recommendation.groundsEvaluated.flatMap((g) =>
+        g.disclosures.map((d) => `${g.groundName}: ${d}`),
+      ),
+      ...recommendation.missingDataDisclosures.map((raw) => {
+        const sepIdx = raw.indexOf(":");
+        if (sepIdx > 0) {
+          const prefix = raw.slice(0, sepIdx).trim();
+          const rest = raw.slice(sepIdx + 1).trim();
+          const mappedName = groundNameById.get(prefix);
+          if (mappedName) {
+            return `${mappedName}: ${rest}`;
+          }
+        }
+        return raw;
+      }),
+    ]),
   );
 
   return (
@@ -98,18 +119,14 @@ export function AuditTrailPanel({
             </p>
           )}
 
-          {(recommendation.missingDataDisclosures.length > 0 ||
-            perGroundDisclosures.length > 0) && (
+          {uniqueDisclosures.length > 0 && (
             <div className="space-y-1 pt-1">
               <p className="font-semibold text-ink-900">
                 Data Completeness Disclosures:
               </p>
               <ul className="space-y-0.5 text-ink-600">
-                {recommendation.missingDataDisclosures.map((d, idx) => (
-                  <li key={`miss-${idx}`}>• {d}</li>
-                ))}
-                {perGroundDisclosures.map((d, idx) => (
-                  <li key={`gdisc-${idx}`}>• {d}</li>
+                {uniqueDisclosures.map((d, idx) => (
+                  <li key={`disc-${idx}`}>• {d}</li>
                 ))}
               </ul>
             </div>

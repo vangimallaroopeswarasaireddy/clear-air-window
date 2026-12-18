@@ -4,12 +4,37 @@ import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 import { WorkspaceNav } from "./WorkspaceNav";
 
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "Clear Air Window — Environmental Intelligence Platform",
+  "/features": "Features — Clear Air Window",
+  "/about": "About Us — Clear Air Window",
+  "/contact": "Contact & Support — Clear Air Window",
+  "/developers": "Developer Profiles — Clear Air Window",
+  "/terms": "Terms & Conditions — Clear Air Window",
+  "/privacy": "Privacy Policy — Clear Air Window",
+  "/credits": "Photo & Asset Credits — Clear Air Window",
+  "/dashboard": "Dashboard — Clear Air Window",
+  "/compare": "Ground Comparison — Clear Air Window",
+  "/map": "Interactive Map — Clear Air Window",
+  "/analytics": "Environmental Analytics — Clear Air Window",
+  "/recommendations": "Recommendations & Audit Trail — Clear Air Window",
+  "/methodology": "Data Sources & Methodology — Clear Air Window",
+  "/admin": "Admin & Operations — Clear Air Window",
+};
+
 interface AppShellProps {
   children: ReactNode;
 }
 
 export function AppShell({ children }: AppShellProps) {
   const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    const normalized =
+      pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+    document.title =
+      ROUTE_TITLES[normalized] ?? "Page Not Found — Clear Air Window";
+  }, [pathname]);
 
   useEffect(() => {
     if (!hash) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Compass, Info, PlusCircle, RefreshCw } from "lucide-react";
 import { compareGrounds } from "../lib/api";
@@ -44,18 +44,33 @@ export function ComparisonPage() {
     [groundsQuery.data],
   );
 
-  const selectedIds = useMemo(
+  const rawSelectedIds = useMemo(
     () => parseCsvIds(searchParams.get("groundIds")).slice(0, 4),
     [searchParams],
   );
+  const [invalidIdsNotice, setInvalidIdsNotice] = useState<string | null>(null);
 
+  const validGroundIdSet = useMemo(
+    () => new Set(allGrounds.map((g) => g.groundId)),
+    [allGrounds],
+  );
+
+  // Filter out bogus URL ground IDs once /v1/grounds loads so counters & API calls stay clean
+  const selectedIds = useMemo(() => {
+    if (allGrounds.length === 0) {
+      return rawSelectedIds;
+    }
+    return rawSelectedIds.filter((id) => validGroundIdSet.has(id));
+  }, [allGrounds.length, rawSelectedIds, validGroundIdSet]);
+
+  const rawAgeOffsetParam = searchParams.get("ageOffsetMins");
   const ageOffsetMins = useMemo(() => {
-    const raw = Number(searchParams.get("ageOffsetMins") ?? "0");
+    const raw = Number(rawAgeOffsetParam ?? "0");
     if (!Number.isFinite(raw) || raw < 0) {
       return 0;
     }
     return Math.min(10080, Math.round(raw));
-  }, [searchParams]);
+  }, [rawAgeOffsetParam]);
 
   const staleStationIds = useMemo(
     () => parseCsvIds(searchParams.get("staleStationIds")),
@@ -63,13 +78,56 @@ export function ComparisonPage() {
   );
 
   useEffect(() => {
-    if (selectedIds.length === 0 && allGrounds.length >= 2) {
-      const defaults = allGrounds.slice(0, Math.min(3, allGrounds.length));
+    if (allGrounds.length === 0) {
+      return;
+    }
+
+    const invalidIds = rawSelectedIds.filter((id) => !validGroundIdSet.has(id));
+    const hasInvalidAge =
+      rawAgeOffsetParam !== null &&
+      (ageOffsetMins === 0 || String(ageOffsetMins) !== rawAgeOffsetParam);
+
+    if (invalidIds.length > 0) {
+      setInvalidIdsNotice(
+        `Unrecognized ground ID(s) ignored: ${invalidIds.join(", ")}.`,
+      );
+    }
+
+    if (
+      (rawSelectedIds.length === 0 && allGrounds.length >= 2) ||
+      invalidIds.length > 0 ||
+      hasInvalidAge
+    ) {
       const next = new URLSearchParams(searchParams);
-      next.set("groundIds", defaults.map((g) => g.groundId).join(","));
+      if (rawSelectedIds.length === 0 && allGrounds.length >= 2) {
+        const defaults = allGrounds.slice(0, Math.min(3, allGrounds.length));
+        next.set("groundIds", defaults.map((g) => g.groundId).join(","));
+      } else if (invalidIds.length > 0) {
+        if (selectedIds.length > 0) {
+          next.set("groundIds", selectedIds.join(","));
+        } else {
+          next.delete("groundIds");
+        }
+      }
+      if (hasInvalidAge) {
+        if (ageOffsetMins > 0) {
+          next.set("ageOffsetMins", String(ageOffsetMins));
+        } else {
+          next.delete("ageOffsetMins");
+        }
+      }
       setSearchParams(next, { replace: true });
     }
-  }, [allGrounds, selectedIds.length, searchParams, setSearchParams]);
+  }, [
+    allGrounds,
+    rawSelectedIds,
+    selectedIds,
+    validGroundIdSet,
+    rawAgeOffsetParam,
+    ageOffsetMins,
+    searchParams,
+    setSearchParams,
+  ]);
 
   const updateParams = (updates: {
     groundIds?: string[];
@@ -106,6 +164,7 @@ export function ComparisonPage() {
   };
 
   const handleToggleGround = (groundId: string) => {
+    setInvalidIdsNotice(null);
     const exists = selectedIds.includes(groundId);
     const nextIds = exists
       ? selectedIds.filter((id) => id !== groundId)
@@ -125,7 +184,10 @@ export function ComparisonPage() {
     updateParams({ ageOffsetMins: 0, staleStationIds: [] });
   };
 
-  const canCompare = selectedIds.length >= 2 && selectedIds.length <= 4;
+  const canCompare =
+    allGrounds.length >= 2 &&
+    selectedIds.length >= 2 &&
+    selectedIds.length <= 4;
   const selectedKey = selectedIds.join(",");
   const staleKey = staleStationIds.join(",");
 
@@ -156,6 +218,16 @@ export function ComparisonPage() {
     }
     return Array.from(map.values());
   }, [compareQuery.data]);
+
+  const stationNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const st of availableStations) {
+      if (st.stationName) {
+        map[st.stationId] = st.stationName;
+      }
+    }
+    return map;
+  }, [availableStations]);
 
   const winnerGroundName = useMemo(() => {
     const winnerId = compareQuery.data?.winnerGroundId;
@@ -192,10 +264,12 @@ export function ComparisonPage() {
         }
       : null;
 
+  const columnCount = compareQuery.data?.grounds.length ?? selectedIds.length;
+  // Use balanced 2x2 grid for 4 grounds instead of an orphan 4th card under 3 columns
   const gridColsClass =
-    (compareQuery.data?.grounds.length ?? selectedIds.length) >= 3
+    columnCount === 3
       ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-      : "grid-cols-1 lg:grid-cols-2";
+      : "grid-cols-1 md:grid-cols-2";
 
   return (
     <div className="space-y-6">
@@ -232,8 +306,18 @@ export function ComparisonPage() {
 
       <SimulationBanner
         simulation={compareQuery.data?.simulation ?? localSimFallback}
+        stationNameMap={stationNameMap}
         onReset={handleResetSimulation}
       />
+
+      {invalidIdsNotice && (
+        <div
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
+        >
+          {invalidIdsNotice}
+        </div>
+      )}
 
       <SimulationControls
         ageOffsetMins={ageOffsetMins}

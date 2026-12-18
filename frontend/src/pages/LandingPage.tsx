@@ -105,7 +105,7 @@ const WHY_POINTS = [
   {
     title: "Observation freshness upfront",
     detail:
-      "Always displays when the physical sensor last measured (observedAtUtc) separately from when the platform retrieved it (ingestedAtUtc).",
+      "Always displays when the physical sensor last recorded a measurement separately from when the platform retrieved it.",
   },
   {
     title: "Transparent recommendations",
@@ -368,7 +368,7 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <article className="space-y-3 rounded-xl border border-stone-border bg-surface p-5">
             <div className="flex items-center gap-2 text-ink-900">
               <Scale className="h-4 w-4 text-forest-800" aria-hidden="true" />
@@ -423,11 +423,10 @@ export function LandingPage() {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-ink-600">
-              Preserves <code className="font-mono">observedAtUtc</code>{" "}
-              separately from <code className="font-mono">ingestedAtUtc</code>,
-              and labels Open-Meteo CAMS (~45 km grid) explicitly as{" "}
-              <code className="font-mono">model_forecast</code> or{" "}
-              <code className="font-mono">model_fallback</code>.
+              Preserves the physical sensor observation timestamp separately
+              from platform retrieval time, and labels Open-Meteo CAMS (~45 km
+              grid) explicitly as a model forecast or fallback rather than a
+              local station.
             </p>
             <div className="flex flex-wrap gap-1.5">
               <FreshnessBadge tier="VERY_FRESH" />

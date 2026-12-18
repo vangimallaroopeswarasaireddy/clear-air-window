@@ -35,10 +35,24 @@ export function MapPage() {
   );
 
   const selectedGroundId = searchParams.get("groundId") ?? "";
+  const [invalidGroundNotice, setInvalidGroundNotice] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     const first = grounds[0];
-    if (!selectedGroundId && first) {
+    if (!first) {
+      return;
+    }
+    const matchesExisting = grounds.some(
+      (g) => g.groundId === selectedGroundId,
+    );
+    if (!selectedGroundId || !matchesExisting) {
+      if (selectedGroundId && !matchesExisting) {
+        setInvalidGroundNotice(
+          `Ground "${selectedGroundId}" was not found. Showing ${first.name} instead.`,
+        );
+      }
       const next = new URLSearchParams(searchParams);
       next.set("groundId", first.groundId);
       setSearchParams(next, { replace: true });
@@ -51,6 +65,7 @@ export function MapPage() {
   );
 
   const handleSelectGround = (groundId: string) => {
+    setInvalidGroundNotice(null);
     const next = new URLSearchParams(searchParams);
     next.set("groundId", groundId);
     setSearchParams(next, { replace: true });
@@ -96,6 +111,15 @@ export function MapPage() {
           </>
         }
       />
+
+      {invalidGroundNotice && (
+        <div
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
+        >
+          {invalidGroundNotice}
+        </div>
+      )}
 
       {groundsQuery.loading && !groundsQuery.data && (
         <LoadingCard message="Loading campus ground coordinates from /v1/grounds..." />
@@ -148,14 +172,19 @@ export function MapPage() {
                 </select>
               </label>
 
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-700">
+              <div
+                role="group"
+                aria-label="Station search radius"
+                className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-700"
+              >
                 <span>Radius:</span>
                 {RADIUS_OPTIONS.map((km) => (
                   <button
                     key={km}
                     type="button"
                     onClick={() => setRadiusKm(km)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    aria-pressed={radiusKm === km}
+                    className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:px-2.5 sm:py-1 ${
                       radiusKm === km
                         ? "border-forest-800 bg-forest-800 text-white"
                         : "border-stone-border bg-canvas/80 text-ink-700 hover:bg-surface-muted"

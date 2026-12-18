@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   CalendarClock,
@@ -61,40 +61,101 @@ export function RecommendationPage() {
     [groundsQuery.data],
   );
 
-  const selectedIds = useMemo(
+  const rawSelectedIds = useMemo(
     () => parseCsvIds(searchParams.get("groundIds")).slice(0, 4),
     [searchParams],
   );
+  const [invalidIdsNotice, setInvalidIdsNotice] = useState<string | null>(null);
 
+  const validGroundIdSet = useMemo(
+    () => new Set(allGrounds.map((g) => g.groundId)),
+    [allGrounds],
+  );
+
+  const selectedIds = useMemo(() => {
+    if (allGrounds.length === 0) {
+      return rawSelectedIds;
+    }
+    return rawSelectedIds.filter((id) => validGroundIdSet.has(id));
+  }, [allGrounds.length, rawSelectedIds, validGroundIdSet]);
+
+  const rawDurationParam = searchParams.get("durationHrs");
   const durationHrs = useMemo(() => {
-    const parsed = Number(searchParams.get("durationHrs") ?? "2");
-    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 6) {
+    const parsed = Number(rawDurationParam ?? "2");
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 4) {
       return 2;
     }
     return Math.round(parsed);
-  }, [searchParams]);
+  }, [rawDurationParam]);
 
+  const rawAgeOffsetParam = searchParams.get("ageOffsetMins");
   const ageOffsetMins = useMemo(() => {
-    const parsed = Number(searchParams.get("ageOffsetMins") ?? "0");
+    const parsed = Number(rawAgeOffsetParam ?? "0");
     return Number.isFinite(parsed) && parsed > 0
       ? Math.min(10080, Math.round(parsed))
       : 0;
-  }, [searchParams]);
+  }, [rawAgeOffsetParam]);
 
   const staleStationIds = useMemo(
     () => parseCsvIds(searchParams.get("staleStationIds")),
     [searchParams],
   );
 
-  // Default to first ground when none specified in URL
+  // Normalize missing/invalid groundIds, durationHrs, and ageOffsetMins cleanly
   useEffect(() => {
     const first = allGrounds[0];
-    if (selectedIds.length === 0 && first) {
+    if (!first) {
+      return;
+    }
+    const invalidIds = rawSelectedIds.filter((id) => !validGroundIdSet.has(id));
+    const hasInvalidDuration =
+      rawDurationParam !== null && String(durationHrs) !== rawDurationParam;
+    const hasInvalidAge =
+      rawAgeOffsetParam !== null &&
+      (ageOffsetMins === 0 || String(ageOffsetMins) !== rawAgeOffsetParam);
+
+    if (invalidIds.length > 0) {
+      setInvalidIdsNotice(
+        `Unrecognized ground ID(s) ignored: ${invalidIds.join(", ")}.`,
+      );
+    }
+
+    if (
+      selectedIds.length === 0 ||
+      invalidIds.length > 0 ||
+      hasInvalidDuration ||
+      hasInvalidAge
+    ) {
       const next = new URLSearchParams(searchParams);
-      next.set("groundIds", first.groundId);
+      if (selectedIds.length === 0) {
+        next.set("groundIds", first.groundId);
+      } else if (invalidIds.length > 0) {
+        next.set("groundIds", selectedIds.join(","));
+      }
+      if (hasInvalidDuration) {
+        next.set("durationHrs", String(durationHrs));
+      }
+      if (hasInvalidAge) {
+        if (ageOffsetMins > 0) {
+          next.set("ageOffsetMins", String(ageOffsetMins));
+        } else {
+          next.delete("ageOffsetMins");
+        }
+      }
       setSearchParams(next, { replace: true });
     }
-  }, [allGrounds, selectedIds.length, searchParams, setSearchParams]);
+  }, [
+    allGrounds,
+    rawSelectedIds,
+    selectedIds,
+    validGroundIdSet,
+    rawDurationParam,
+    durationHrs,
+    rawAgeOffsetParam,
+    ageOffsetMins,
+    searchParams,
+    setSearchParams,
+  ]);
 
   const updateParams = (updates: {
     groundIds?: string[];
@@ -120,6 +181,7 @@ export function RecommendationPage() {
   };
 
   const handleToggleGround = (groundId: string) => {
+    setInvalidIdsNotice(null);
     const exists = selectedIds.includes(groundId);
     if (exists && selectedIds.length === 1) {
       return;
@@ -130,7 +192,7 @@ export function RecommendationPage() {
     updateParams({ groundIds: nextIds });
   };
 
-  const hasSelection = selectedIds.length >= 1;
+  const hasSelection = allGrounds.length > 0 && selectedIds.length >= 1;
   const selectedKey = selectedIds.join(",");
   const staleKey = staleStationIds.join(",");
 
@@ -166,6 +228,18 @@ export function RecommendationPage() {
   );
 
   const topSlot = windowsQuery.data?.rankedSlots?.[0] ?? null;
+
+  const stationNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const g of recQuery.data?.groundsEvaluated ?? []) {
+      for (const c of g.contributors) {
+        if (c.stationName) {
+          map[c.stationId] = c.stationName;
+        }
+      }
+    }
+    return map;
+  }, [recQuery.data]);
 
   return (
     <div className="space-y-6">
@@ -203,8 +277,18 @@ export function RecommendationPage() {
 
       <SimulationBanner
         simulation={recQuery.data?.simulation}
+        stationNameMap={stationNameMap}
         onReset={() => updateParams({ clearSimulation: true })}
       />
+
+      {invalidIdsNotice && (
+        <div
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
+        >
+          {invalidIdsNotice}
+        </div>
+      )}
 
       {groundsQuery.loading && !groundsQuery.data && (
         <LoadingCard message="Loading campus grounds from /v1/grounds..." />
@@ -241,6 +325,9 @@ export function RecommendationPage() {
                 onToggleGround={handleToggleGround}
                 minSelect={1}
                 maxSelect={4}
+                title="Select Grounds to Evaluate"
+                description="Choose 1 to 4 campus grounds to inspect evidence breakdowns, station weights, and ranked forecast windows."
+                endpointLabel="/v1/recommendations"
               />
             </div>
 
@@ -251,7 +338,11 @@ export function RecommendationPage() {
               <p className="mt-0.5 text-xs text-ink-500">
                 Practice window slot length
               </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div
+                role="group"
+                aria-label="Activity duration in hours"
+                className="mt-3 flex flex-wrap gap-1.5"
+              >
                 {DURATION_OPTIONS.map((hrs) => {
                   const active = durationHrs === hrs;
                   return (
@@ -260,13 +351,13 @@ export function RecommendationPage() {
                       type="button"
                       onClick={() => updateParams({ durationHrs: hrs })}
                       aria-pressed={active}
-                      className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                      className={`min-h-[38px] rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors sm:min-h-0 ${
                         active
                           ? "border-forest-900 bg-forest-900 text-white"
                           : "border-stone-border bg-canvas text-ink-700 hover:border-stone-strong hover:bg-surface-muted/70"
                       }`}
                     >
-                      {hrs}h
+                      {`${hrs}h`}
                     </button>
                   );
                 })}
