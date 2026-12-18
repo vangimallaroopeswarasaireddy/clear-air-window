@@ -14,11 +14,22 @@ interface SystemHealthPanelProps {
   providers?: ProviderHealthSummary[];
 }
 
+function formatStorageBackend(backend: HealthResponse["storageBackend"]): string {
+  if (backend === "dynamodb") {
+    return "DynamoDB";
+  }
+  if (backend === "inmemory") {
+    return "In-Memory";
+  }
+  return backend;
+}
+
 export function SystemHealthPanel({
   health,
   providers,
 }: SystemHealthPanelProps) {
   const isOk = health.status === "ok";
+  const apiBaseUrl = getApiBaseUrl();
 
   return (
     <section className="space-y-4 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
@@ -51,8 +62,11 @@ export function SystemHealthPanel({
             API Version &amp; Base
           </p>
           <p className="mt-1 font-display font-bold text-ink-900">v{health.version}</p>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-ink-600">
-            {getApiBaseUrl()}
+          <p
+            title={apiBaseUrl}
+            className="mt-0.5 break-all font-mono text-[11px] leading-snug text-ink-600"
+          >
+            {apiBaseUrl}
           </p>
         </div>
 
@@ -74,8 +88,8 @@ export function SystemHealthPanel({
             <Database className="h-3 w-3" aria-hidden="true" />
             Storage Backend
           </p>
-          <p className="mt-1 font-display font-bold capitalize text-ink-900">
-            {health.storageBackend}
+          <p className="mt-1 font-display font-bold text-ink-900">
+            {formatStorageBackend(health.storageBackend)}
           </p>
           <p className="mt-0.5 text-[11px] text-ink-600">
             DynamoDB reachable: {health.dynamodbReachable ? "Yes" : "No"}

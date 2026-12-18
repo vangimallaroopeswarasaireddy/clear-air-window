@@ -298,8 +298,12 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)`}
               <tr>
                 <th className="px-3.5 py-2.5">CPCB Band</th>
                 <th className="px-3.5 py-2.5">AQI Range</th>
-                <th className="px-3.5 py-2.5">PM2.5 (24 h, µg/m³)</th>
-                <th className="px-3.5 py-2.5">PM10 (24 h, µg/m³)</th>
+                <th className="px-3.5 py-2.5">
+                  PM2.5 <span className="normal-case">(24 h, µg/m³)</span>
+                </th>
+                <th className="px-3.5 py-2.5">
+                  PM10 <span className="normal-case">(24 h, µg/m³)</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">

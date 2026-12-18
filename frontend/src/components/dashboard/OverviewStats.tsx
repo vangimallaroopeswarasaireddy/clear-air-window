@@ -67,7 +67,8 @@ export function OverviewStats({
       accent: "border-sage-200 bg-sage-100 text-forest-900",
     },
     {
-      label: "Fresh Readings (≤ 60m)",
+      label: "Fresh Readings",
+      unitSuffix: "(≤ 60m)",
       value: `${freshCount} / ${totalGrounds}`,
       helper: generatedAtUtc
         ? `Snapshot: ${formatIstDateTime(generatedAtUtc)}`
@@ -89,6 +90,9 @@ export function OverviewStats({
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-500">
                 {card.label}
+                {"unitSuffix" in card && card.unitSuffix ? (
+                  <span className="normal-case"> {card.unitSuffix}</span>
+                ) : null}
               </span>
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-lg border ${card.accent}`}
