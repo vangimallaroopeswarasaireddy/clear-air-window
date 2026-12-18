@@ -1,6 +1,6 @@
 # Testing Report
 
-**Owner:** Sahithi · **Last run:** 17 December 2026 · **Status:** local tests pass, including the ingestor; live API and website tests have not started.
+**Owner:** Sahithi · **Last run:** 18 December 2026 · **Status:** local tests pass, and the live API and website work in `ap-southeast-2`. Colour contrast has not been checked.
 
 ## Result
 
@@ -14,6 +14,38 @@
 Run on Windows 11 with Python 3.13. GitHub Actions runs the same checks on Python 3.12.
 
 **Known local difference:** on Python 3.13, `export_openapi.py --check` reports `docs/openapi.yaml` as out of date. The only difference is the standard wording for error 422 ("Unprocessable Content" instead of "Unprocessable Entity"). Use Python 3.12 for this check.
+
+## Live checks, 18 December 2026
+
+Run at about 7:25 PM IST against `main` at commit `ab3da63`. All requests were read-only, and nothing was written to AWS.
+
+### API (`ap-southeast-2`)
+
+| Check | Result |
+| :--- | :--- |
+| `/v1/health` | `ok`, region `ap-southeast-2`, DynamoDB reachable |
+| Grounds and scores | 4 grounds, all `ground_station` data from reference monitors 1.0 to 4.7 km away |
+| API against the scoring code | Guru Nanak's PM2.5 recalculated by hand from its 4 stations: 38.8 µg/m³, same as the API |
+| Forecast and history | 48 forecast hours with ranked slots; 34 real observations in the last 24 hours |
+| Errors | Unknown ground 404, one ground in a comparison 422, `hours=999` 422, admin route without a key 401 |
+| CORS | The Amplify site is allowed; another website is refused |
+| Speed | Most requests 1 to 2 seconds. One request failed after 9 seconds, then worked 3 times in a row in about 1 second |
+
+Readings were 85 to 175 minutes old, because OpenAQ publishes them about 1 to 2 hours after measurement. All four grounds therefore showed `AGING`, never `FRESH`.
+
+### Website (Amplify)
+
+| Check | Result |
+| :--- | :--- |
+| Pages | Home, dashboard, comparison, map, analytics, recommendations, methodology, admin and about all load |
+| Console | No errors |
+| Phone (390 px) | No sideways scrolling. On the map page, the *Focus Ground* dropdown is cut off on the right |
+| Simulator | Clicking one station's button changes the result, and `SIMULATION ACTIVE — STORED DATA UNCHANGED` is shown |
+| Wording | No page calls a ground or time slot safe or healthy |
+
+### Ingestor fixes
+
+Hasini's three fixes (inactive stations, a newer PM10-only reading hiding PM2.5, and PM2.5 that arrives late) were checked with the same made-up cases that showed the bugs, run against a local copy of DynamoDB. All three are fixed.
 
 ## Seven scoring examples
 
@@ -66,9 +98,10 @@ Both follow the current README rules. All scoring numbers are in `backend/core/c
 ## Still to test
 
 - [ ] API results against the scoring code, as a permanent test
-- [ ] Ingestor fixes: inactive stations, a newer PM10-only reading hiding PM2.5, and PM2.5 that arrives late
-- [ ] Live API in `ap-southeast-2`
-- [ ] Live Amplify website: simulator, empty and error states, contrast, mobile layout
+- [ ] Permanent tests for the three ingestor fixes
+- [x] Live API in `ap-southeast-2`
+- [x] Live Amplify website: pages, simulator, phone layout
+- [ ] Colour contrast, and the website's empty and error states on the live site
 
 ## Run the tests
 
