@@ -6,8 +6,8 @@
 
 | Check | Result |
 | :--- | :--- |
-| `python -m pytest` (whole repository) | 114 passed |
-| Scoring and edge-case tests only, offline | 95 passed |
+| `python -m pytest` (whole repository) | 121 passed |
+| Scoring and edge-case tests only, offline | 102 passed |
 | Ingestor outage and duplicate tests, offline | 10 passed |
 | `ruff check backend tests` | All checks passed |
 
@@ -86,6 +86,7 @@ Cases 7 and 8 run the real ingestor and database code against an in-memory table
 - Scores use the nearest station with a current PM2.5 reading. Older or incomplete stations are used only if there is nothing better.
 - A ground can be named as better together with `CAUTION`, for example when its PM2.5 is lower but still Poor.
 - If one ground has no usable data, no winner is named.
+- A single selected ground is never `MORE_FAVOURABLE`, because nothing was compared. It gets `CAUTION`, or `INSUFFICIENT` if it has no reliable data.
 - Practice slots start and finish between 5 AM and 9 PM IST and do not overlap. They are always `CAUTION`, because a forecast alone cannot score above 35.
 
 ## Known limitations
