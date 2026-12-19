@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import {
   CircleMarker,

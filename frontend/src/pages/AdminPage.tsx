@@ -24,7 +24,11 @@ export function AdminPage() {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [rejectedMessage, setRejectedMessage] = useState<string | null>(null);
 
-  const healthQuery = useApiResource((signal) => getHealth(signal), [], true);
+  const healthQuery = useApiResource(
+    (signal) => getHealth(signal, { cacheTtlMs: 0, forceRefresh: true }),
+    [],
+    true,
+  );
 
   const ingestionQuery = useApiResource(
     (signal) => getAdminIngestionStatus(session.adminKey, 20, signal),

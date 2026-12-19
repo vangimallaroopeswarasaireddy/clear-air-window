@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Info, PlusCircle, RefreshCw } from "lucide-react";
-import { getForecastWindows, getObservationHistory } from "../lib/api";
+import {
+  getForecastWindows,
+  getForecastWindowsPath,
+  getObservationHistory,
+  getObservationHistoryPath,
+} from "../lib/api";
 import { formatConcentration, formatIstDateTime } from "../lib/format";
 import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
@@ -80,20 +85,36 @@ export function AnalyticsPage() {
   };
 
   const historyQuery = useApiResource(
-    (signal) => getObservationHistory(selectedGroundId, historyHours, signal),
+    (signal, { forceRefresh }) =>
+      getObservationHistory(selectedGroundId, historyHours, signal, {
+        forceRefresh,
+      }),
     [selectedGroundId, historyHours],
     Boolean(selectedGround),
+    {
+      cachePath: selectedGround
+        ? getObservationHistoryPath(selectedGroundId, historyHours)
+        : null,
+    },
   );
 
   const windowsQuery = useApiResource(
-    (signal) =>
+    (signal, { forceRefresh }) =>
       getForecastWindows(
         selectedGroundId,
-        { hours: forecastHours, slotLengthHrs: 2 },
+        { hours: forecastHours, slotLengthHrs: 2, forceRefresh },
         signal,
       ),
     [selectedGroundId, forecastHours],
     Boolean(selectedGround),
+    {
+      cachePath: selectedGround
+        ? getForecastWindowsPath(selectedGroundId, {
+            hours: forecastHours,
+            slotLengthHrs: 2,
+          })
+        : null,
+    },
   );
 
   const { recentHistoryRows, gasOnlyCount } = useMemo(() => {

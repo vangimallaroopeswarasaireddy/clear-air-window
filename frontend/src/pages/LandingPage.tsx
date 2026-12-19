@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Wind,
 } from "lucide-react";
-import { getHealth, isApiConfigured } from "../lib/api";
+import { getHealth, getHealthPath, isApiConfigured } from "../lib/api";
 import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
 import { formatIstDateTime } from "../lib/format";
@@ -121,7 +121,12 @@ const WHY_POINTS = [
 
 export function LandingPage() {
   const configured = isApiConfigured();
-  const health = useApiResource((signal) => getHealth(signal), [], configured);
+  const health = useApiResource(
+    (signal, { forceRefresh }) => getHealth(signal, { forceRefresh }),
+    [],
+    configured,
+    { cachePath: configured ? getHealthPath() : null },
+  );
   const groundsQuery = useGrounds({ enabled: configured });
   const liveGrounds = groundsQuery.data?.grounds ?? [];
 

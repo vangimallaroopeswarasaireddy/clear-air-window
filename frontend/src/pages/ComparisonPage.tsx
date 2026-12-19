@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Compass, Info, Loader2, PlusCircle, RefreshCw } from "lucide-react";
-import { compareGrounds } from "../lib/api";
+import { compareGrounds, compareGroundsPath } from "../lib/api";
 import { formatIstDateTime } from "../lib/format";
 import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
@@ -213,7 +213,7 @@ export function ComparisonPage() {
   const staleKey = staleStationIds.join(",");
 
   const compareQuery = useApiResource(
-    (signal) =>
+    (signal, { forceRefresh }) =>
       compareGrounds(
         selectedIds,
         {
@@ -221,9 +221,15 @@ export function ComparisonPage() {
           staleStationIds,
         },
         signal,
+        { forceRefresh },
       ),
     [selectedKey, ageOffsetMins, staleKey],
     canCompare,
+    {
+      cachePath: canCompare
+        ? compareGroundsPath(selectedIds, { ageOffsetMins, staleStationIds })
+        : null,
+    },
   );
 
   const windowsMap = useGroundWindowsMap(

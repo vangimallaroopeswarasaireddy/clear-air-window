@@ -867,3 +867,82 @@ Executed a full live QA bug hunt on `https://clear-air-window-axt9ih.amplify.app
 - Live browser regression QA (`http://localhost:5173` → live `ap-southeast-2` AWS API) across Desktop (`1440×900`), Tablet (`768×1024`), and Mobile (`390×844`): **All 17 frontend bug fixes verified PASS** with **0** JS/React console errors and **0** horizontal overflow (`Desktop maxRight: 1424.8px`, `Tablet maxRight: 752.8px`, `Mobile maxRight: 375.2px`).
 - **Phone Dropdown Fix (`/map` & `/analytics`):** Stacked the `Focus Ground` and `Ground` `<select>` labels cleanly above full-width (`w-full min-w-0 max-w-full min-h-[40px]`) dropdowns on mobile so long stadium names (`Shaheed Vijay Singh Pathik Sports Complex (Delhi-NCR)`) never get cut off on phones; verified `tsc --noEmit` (0 errors), `eslint .` (0 errors), `npm run build` (`7.04s`, `14 routes + 404.html`), and phone QA at `360×800` (`selectRight 312px <= cardRight 328.8px`) and `390×844` (`selectRight 342.4px <= cardRight 359.2px`) with **0** console errors and **0** overflow.
 - **Final Team QA Polish (Roopeswara's 10-Item List):** Fixed CSS `uppercase` unit corruption (`normal-case` on `(24 h, µg/m³)` in `MethodologyPage.tsx` and `(≤ 60m)` in `OverviewStats.tsx`), removed `.slice(0, 3)` truncation in `ComparisonColumn.tsx` so all 4 contributors display, added `opacity-60` + `"Updating decoupled PM2.5 & confidence scores..."` indicator during `/compare` refetches (`ComparisonPage.tsx`), added explicit gas-only poll omission count on `/analytics` (`AnalyticsPage.tsx`), cleared rejected keys from `sessionStorage` (`AdminPage.tsx`), and fixed `DynamoDB` casing + full `break-all` API base URL in `SystemHealthPanel.tsx`. Verified `tsc --noEmit` (0 errors), `eslint .` (0 errors), `npm run build` (`6.22s`, `14 routes + 404.html`), and Desktop live QA (`0` console errors, `0` horizontal overflow).
+
+---
+
+## Frontend Performance Optimization — Caching, Instant Hydration & Route Lazy-Loading (Completed)
+
+### 1. Summary
+Eliminated repetitive cross-region (`ap-southeast-2`) API waterfalls and shrunk initial JS/CSS downloads without altering any backend endpoint or data integrity rule:
+- **In-Memory Public GET Cache & Request Deduplication (`frontend/src/lib/cache.ts`, `frontend/src/lib/api.ts`):** Added a 60-second in-memory TTL cache (well within the 5-minute scheduled ingestion cycle) with in-flight request deduplication for public read-only `GET` endpoints. `/v1/admin/*` and Admin `/v1/health` strictly bypass caching (`cacheTtlMs: 0`), all `POST`/`PUT`/`DELETE` ground mutations automatically clear the cache, and explicit **Refresh** buttons pass `forceRefresh: true` to fetch fresh live data.
+- **Synchronous Cache Hydration in Hooks & Pages (`useApiResource.ts`, `useGrounds.ts`, `useGroundWindowsMap.ts`, and page callers):** Added `cachePath` hydration so route transitions (`Home` ↔ `Dashboard` ↔ `Compare` ↔ `Map` ↔ `Analytics` ↔ `Recommendations`), Dashboard City/Confidence filter toggles, and `Reset Simulation` on Compare render cached live data immediately with zero spinner flashes or duplicate `/v1/grounds` / `/windows` fetches.
+- **Route-Level Code Splitting (`App.tsx`, `main.tsx`, `CampusAirMap.tsx`):** Moved `leaflet/dist/leaflet.css` into `CampusAirMap.tsx` and lazy-loaded `MapPage`, `AnalyticsPage`, and secondary routes via `React.lazy` + `<Suspense>`, removing `leaflet-vendor` (`154.90 kB`), `MapPage.css` (`15.61 kB`), and `recharts-vendor` (`418.25 kB`) from the initial `/` and `/dashboard` bundle.
+
+### 2. Files Created & Modified
+- **Created:** `frontend/src/lib/cache.ts`
+- **Modified:**
+  - `frontend/src/lib/api.ts`
+  - `frontend/src/hooks/useApiResource.ts`
+  - `frontend/src/hooks/useGrounds.ts`
+  - `frontend/src/hooks/useGroundWindowsMap.ts`
+  - `frontend/src/pages/LandingPage.tsx`
+  - `frontend/src/pages/ComparisonPage.tsx`
+  - `frontend/src/pages/MapPage.tsx`
+  - `frontend/src/pages/AnalyticsPage.tsx`
+  - `frontend/src/pages/RecommendationPage.tsx`
+  - `frontend/src/pages/AdminPage.tsx`
+  - `frontend/src/App.tsx`
+  - `frontend/src/main.tsx`
+  - `frontend/src/components/maps/CampusAirMap.tsx`
+  - `frontend/walkthrough.md`
+
+### 3. Exact Commands Executed & Verbatim Outputs
+```powershell
+Set-Location frontend; npx.cmd --no-install tsc --noEmit; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npx.cmd --no-install eslint .; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; npm.cmd run build
+```
+```text
+> clear-air-window-frontend@0.1.0 build
+> vite build && node scripts/copy-spa-routes.mjs
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2160 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                  1.36 kB │ gzip:   0.68 kB
+dist/assets/MapPage-CIGW-MKW.css                15.61 kB │ gzip:   6.46 kB
+dist/assets/index-BeT5q4Ro.css                  46.30 kB │ gzip:   8.76 kB
+dist/assets/PhotoCreditsPage-CnGyi-OX.js         3.83 kB │ gzip:   1.71 kB
+dist/assets/PrivacyPage-CHbJw9yf.js              4.37 kB │ gzip:   1.76 kB
+dist/assets/TermsPage-C0pTbcsD.js                4.41 kB │ gzip:   1.81 kB
+dist/assets/FeaturesPage-Npm1E5F-.js             6.23 kB │ gzip:   2.56 kB
+dist/assets/DeveloperProfilesPage-CDEQdsYn.js    6.24 kB │ gzip:   2.09 kB
+dist/assets/ContactPage-BjPXEyWw.js              7.73 kB │ gzip:   2.67 kB
+dist/assets/AboutPage-WpDYB9GX.js               13.77 kB │ gzip:   4.13 kB
+dist/assets/MapPage-BFsJeSMU.js                 15.38 kB │ gzip:   4.74 kB
+dist/assets/MethodologyPage-WW-6_plj.js         20.36 kB │ gzip:   5.27 kB
+dist/assets/AnalyticsPage-Dk_tILBA.js           20.63 kB │ gzip:   6.08 kB
+dist/assets/RecommendationPage-CBZQQwni.js      21.93 kB │ gzip:   5.72 kB
+dist/assets/icons-vendor-DV8b-uMU.js            25.31 kB │ gzip:   5.60 kB
+dist/assets/AdminPage-DktujHc8.js               25.60 kB │ gzip:   6.18 kB
+dist/assets/react-vendor-Dg0SUdJn.js            52.16 kB │ gzip:  18.40 kB
+dist/assets/leaflet-vendor-C6qOrbwR.js         154.90 kB │ gzip:  45.13 kB
+dist/assets/index-dMJd7UrP.js                  313.46 kB │ gzip:  90.42 kB
+dist/assets/recharts-vendor-BSqpK0OF.js        418.25 kB │ gzip: 113.00 kB
+✓ built in 7.55s
+Copied SPA entry HTML for 14 routes + 404.html into dist/.
+```
+
+### 4. Browser Verification (`http://localhost:5173` Production Preview → Live `ap-southeast-2` AWS API)
+- **Console & Asset Errors:** `0` console errors, `0` failed asset requests across Desktop (`1440×900`) and Mobile (`390×844`).
+- **Lazy Chunk Verification on `/`:** Only 5 initial same-origin requests loaded (`index`, `react-vendor`, `icons-vendor`, `index.css`); confirmed `leaflet-vendor`, `recharts-vendor`, and `MapPage-*.css` were **not** downloaded until visiting `/map` or `/analytics`.
+- **Caching & Speed Results (Live `ap-southeast-2` AWS API):**
+  - `Home → Dashboard`: All 4 ground cards hydrated immediately from `/v1/grounds` cache (`676 ms` navigation+render; zero duplicate fetch).
+  - `Dashboard City Filter (All Cities → Delhi-NCR → All Cities)`: `0` `"Loading CAMS practice windows..."` flashes and `0` redundant requests.
+  - `Compare → Simulate Stale (+4 hrs) → Reset Simulation`: Restored live scores (`73/100`, `68/100`, `82/100`) from cache with `sawUpdating: false` (`555 ms`, zero re-fetch spinner).
+  - `Compare → Dashboard Revisit (within 60s TTL)`: All 4 ground cards (`749 ms`) and all 4 `Top 2-Hour Forecast Window` slots rendered with `0` loading spinners (down from `4,021 ms` full refetch before optimization).
+  - `Dashboard Refresh Live Data Button`: Confirmed cache bypass triggered fresh `/v1/grounds` + 4 `/windows` live fetches (`3,952 ms`).
+  - `Map` (`/map`): Dynamically loaded `MapPage-CIGW-MKW.css` + Leaflet map + 12 layers + 4-station table in `1,283 ms` (down from `4,873 ms` serial waterfall before optimization).
+  - `Analytics` & `Recommendations`: Rendered all 4 Recharts charts, 50-row history table, factor bars, station weights, ranked 2h slots, and audit trail cleanly with `0` console errors.
+  - `Admin` (`/admin`): `/v1/health` fetched live (uncached); submitting `wrong-test-key` returned HTTP 403 (`ADMIN_KEY_INVALID`) and kept Ground CRUD locked.
+- **Mobile (`390×844`):** Verified `/dashboard` and `/map` with `0` horizontal overflow (`html`/`body`/`main` width `375.2px <= 390px`).

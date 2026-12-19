@@ -1,23 +1,58 @@
-import { Component, type ReactNode } from "react";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { ButtonLink } from "./components/common/Button";
-import { EmptyStateCard } from "./components/common/StateCard";
+import { EmptyStateCard, LoadingCard } from "./components/common/StateCard";
 import { LandingPage } from "./pages/LandingPage";
-import { FeaturesPage } from "./pages/FeaturesPage";
-import { AboutPage } from "./pages/AboutPage";
-import { ContactPage } from "./pages/ContactPage";
-import { DeveloperProfilesPage } from "./pages/DeveloperProfilesPage";
-import { TermsPage } from "./pages/TermsPage";
-import { PrivacyPage } from "./pages/PrivacyPage";
-import { PhotoCreditsPage } from "./pages/PhotoCreditsPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ComparisonPage } from "./pages/ComparisonPage";
-import { MapPage } from "./pages/MapPage";
-import { AnalyticsPage } from "./pages/AnalyticsPage";
-import { RecommendationPage } from "./pages/RecommendationPage";
-import { MethodologyPage } from "./pages/MethodologyPage";
-import { AdminPage } from "./pages/AdminPage";
+
+// Lazy-load heavy visualization (Leaflet map, Recharts analytics) and secondary
+// routes so `/` and `/dashboard` never download ~570 kB of unused vendor JS.
+const MapPage = lazy(() =>
+  import("./pages/MapPage").then((m) => ({ default: m.MapPage })),
+);
+const AnalyticsPage = lazy(() =>
+  import("./pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })),
+);
+const RecommendationPage = lazy(() =>
+  import("./pages/RecommendationPage").then((m) => ({
+    default: m.RecommendationPage,
+  })),
+);
+const MethodologyPage = lazy(() =>
+  import("./pages/MethodologyPage").then((m) => ({
+    default: m.MethodologyPage,
+  })),
+);
+const AdminPage = lazy(() =>
+  import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })),
+);
+const FeaturesPage = lazy(() =>
+  import("./pages/FeaturesPage").then((m) => ({ default: m.FeaturesPage })),
+);
+const AboutPage = lazy(() =>
+  import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })),
+);
+const DeveloperProfilesPage = lazy(() =>
+  import("./pages/DeveloperProfilesPage").then((m) => ({
+    default: m.DeveloperProfilesPage,
+  })),
+);
+const TermsPage = lazy(() =>
+  import("./pages/TermsPage").then((m) => ({ default: m.TermsPage })),
+);
+const PrivacyPage = lazy(() =>
+  import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })),
+);
+const PhotoCreditsPage = lazy(() =>
+  import("./pages/PhotoCreditsPage").then((m) => ({
+    default: m.PhotoCreditsPage,
+  })),
+);
 
 function NotFoundPage() {
   return (
@@ -75,24 +110,26 @@ export function App() {
     <BrowserRouter>
       <AppShell>
         <AppErrorBoundary>
-          <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/features" element={<FeaturesPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/developers" element={<DeveloperProfilesPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/credits" element={<PhotoCreditsPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/compare" element={<ComparisonPage />} />
-          <Route path="/map" element={<MapPage />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/recommendations" element={<RecommendationPage />} />
-          <Route path="/methodology" element={<MethodologyPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          <Suspense fallback={<LoadingCard message="Loading page..." />}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/features" element={<FeaturesPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/developers" element={<DeveloperProfilesPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/credits" element={<PhotoCreditsPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/compare" element={<ComparisonPage />} />
+              <Route path="/map" element={<MapPage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/recommendations" element={<RecommendationPage />} />
+              <Route path="/methodology" element={<MethodologyPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
         </AppErrorBoundary>
       </AppShell>
     </BrowserRouter>
