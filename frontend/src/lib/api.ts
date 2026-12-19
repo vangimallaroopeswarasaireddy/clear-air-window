@@ -15,6 +15,12 @@ import type {
   RecommendationResponse,
   SimulationParams,
 } from "../types/api";
+import {
+  DEFAULT_CACHE_TTL_MS,
+  getOrFetchCached,
+  invalidateApiCache,
+  peekApiCache,
+} from "./cache";
 
 export class ApiClientError extends Error {
   readonly status: number;
@@ -95,11 +101,19 @@ interface RequestOptions {
   body?: unknown;
   adminKey?: string;
   signal?: AbortSignal;
+  /** Enables in-memory GET caching for public read-only endpoints. */
+  cacheTtlMs?: number;
+  /** Bypasses cache and fetches fresh live data from the API. */
+  forceRefresh?: boolean;
 }
 
-async function apiRequest<T>(
+export interface CacheableRequestOptions {
+  forceRefresh?: boolean;
+}
+
+async function performFetch<T>(
   path: string,
-  options: RequestOptions = {},
+  options: RequestOptions,
 ): Promise<T> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {
@@ -182,19 +196,81 @@ async function apiRequest<T>(
   return payload as T;
 }
 
-export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  return apiRequest<HealthResponse>("/v1/health", { signal });
+async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const method = options.method ?? "GET";
+  const isCacheableGet =
+    method === "GET" &&
+    !options.adminKey &&
+    !path.startsWith("/v1/admin/") &&
+    (options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS) > 0;
+
+  if (isCacheableGet) {
+    // Share a single un-aborted network call across concurrent subscribers so
+    // rapid route switches never cancel or duplicate in-flight fetches.
+    const cacheKey = `${getApiBaseUrl()}${path}`;
+    return getOrFetchCached<T>(
+      cacheKey,
+      () => performFetch<T>(path, { ...options, signal: undefined }),
+      {
+        ttlMs: options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS,
+        forceRefresh: options.forceRefresh,
+      },
+    );
+  }
+
+  const result = await performFetch<T>(path, options);
+  if (method !== "GET") {
+    invalidateApiCache();
+  }
+  return result;
+}
+
+export function buildApiCacheKey(path: string): string {
+  return `${getApiBaseUrl()}${path}`;
+}
+
+export function peekCachedPath<T>(path: string): T | null {
+  return peekApiCache<T>(buildApiCacheKey(path));
+}
+
+export function getHealthPath(): string {
+  return "/v1/health";
+}
+
+export function getHealth(
+  signal?: AbortSignal,
+  options?: CacheableRequestOptions & { cacheTtlMs?: number },
+): Promise<HealthResponse> {
+  return apiRequest<HealthResponse>(getHealthPath(), {
+    signal,
+    cacheTtlMs: options?.cacheTtlMs ?? 30_000,
+    forceRefresh: options?.forceRefresh,
+  });
+}
+
+export function listGroundsPath(params?: {
+  city?: string;
+  includeInactive?: boolean;
+}): string {
+  const qs = buildQuery({
+    city: params?.city,
+    includeInactive: params?.includeInactive ? true : undefined,
+  });
+  return `/v1/grounds${qs}`;
 }
 
 export function listGrounds(
   params?: { city?: string; includeInactive?: boolean },
   signal?: AbortSignal,
+  options?: CacheableRequestOptions,
 ): Promise<GroundListResponse> {
-  const qs = buildQuery({
-    city: params?.city,
-    includeInactive: params?.includeInactive ? true : undefined,
+  return apiRequest<GroundListResponse>(listGroundsPath(params), {
+    signal,
+    forceRefresh: options?.forceRefresh,
   });
-  return apiRequest<GroundListResponse>(`/v1/grounds${qs}`, { signal });
 }
 
 export function createGround(
@@ -242,15 +318,20 @@ export function deleteGround(
   );
 }
 
+export function getGroundStationsPath(groundId: string, radiusKm = 25): string {
+  const qs = buildQuery({ radiusKm });
+  return `/v1/grounds/${encodeURIComponent(groundId)}/stations${qs}`;
+}
+
 export function getGroundStations(
   groundId: string,
   radiusKm = 25,
   signal?: AbortSignal,
+  options?: CacheableRequestOptions,
 ): Promise<GroundStationsResponse> {
-  const qs = buildQuery({ radiusKm });
   return apiRequest<GroundStationsResponse>(
-    `/v1/grounds/${encodeURIComponent(groundId)}/stations${qs}`,
-    { signal },
+    getGroundStationsPath(groundId, radiusKm),
+    { signal, forceRefresh: options?.forceRefresh },
   );
 }
 
@@ -258,38 +339,51 @@ export function getLatestObservation(
   groundId: string,
   sim?: SimulationParams,
   signal?: AbortSignal,
+  options?: CacheableRequestOptions,
 ): Promise<LatestObservationResponse> {
   const qs = buildQuery(simulationQueryFields(sim));
   return apiRequest<LatestObservationResponse>(
     `/v1/grounds/${encodeURIComponent(groundId)}/observations/latest${qs}`,
-    { signal },
+    { signal, forceRefresh: options?.forceRefresh },
   );
+}
+
+export function getObservationHistoryPath(groundId: string, hours = 24): string {
+  const qs = buildQuery({ hours });
+  return `/v1/grounds/${encodeURIComponent(groundId)}/observations/history${qs}`;
 }
 
 export function getObservationHistory(
   groundId: string,
   hours = 24,
   signal?: AbortSignal,
+  options?: CacheableRequestOptions,
 ): Promise<ObservationHistoryResponse> {
-  const qs = buildQuery({ hours });
   return apiRequest<ObservationHistoryResponse>(
-    `/v1/grounds/${encodeURIComponent(groundId)}/observations/history${qs}`,
-    { signal },
+    getObservationHistoryPath(groundId, hours),
+    { signal, forceRefresh: options?.forceRefresh },
   );
 }
 
-export function getForecastWindows(
+export function getForecastWindowsPath(
   groundId: string,
   options?: { hours?: number; slotLengthHrs?: number },
-  signal?: AbortSignal,
-): Promise<ForecastWindowsResponse> {
+): string {
   const qs = buildQuery({
     hours: options?.hours ?? 48,
     slotLengthHrs: options?.slotLengthHrs ?? 2,
   });
+  return `/v1/grounds/${encodeURIComponent(groundId)}/windows${qs}`;
+}
+
+export function getForecastWindows(
+  groundId: string,
+  options?: { hours?: number; slotLengthHrs?: number; forceRefresh?: boolean },
+  signal?: AbortSignal,
+): Promise<ForecastWindowsResponse> {
   return apiRequest<ForecastWindowsResponse>(
-    `/v1/grounds/${encodeURIComponent(groundId)}/windows${qs}`,
-    { signal },
+    getForecastWindowsPath(groundId, options),
+    { signal, forceRefresh: options?.forceRefresh },
   );
 }
 
@@ -297,24 +391,53 @@ export function getConfidenceDetail(
   groundId: string,
   sim?: SimulationParams,
   signal?: AbortSignal,
+  options?: CacheableRequestOptions,
 ): Promise<ConfidenceDetailResponse> {
   const qs = buildQuery(simulationQueryFields(sim));
   return apiRequest<ConfidenceDetailResponse>(
     `/v1/grounds/${encodeURIComponent(groundId)}/confidence${qs}`,
-    { signal },
+    { signal, forceRefresh: options?.forceRefresh },
   );
+}
+
+export function compareGroundsPath(
+  groundIds: string[],
+  sim?: SimulationParams,
+): string {
+  const qs = buildQuery({
+    groundIds: groundIds.join(","),
+    ...simulationQueryFields(sim),
+  });
+  return `/v1/compare${qs}`;
 }
 
 export function compareGrounds(
   groundIds: string[],
   sim?: SimulationParams,
   signal?: AbortSignal,
+  options?: CacheableRequestOptions,
 ): Promise<CompareResponse> {
+  return apiRequest<CompareResponse>(compareGroundsPath(groundIds, sim), {
+    signal,
+    forceRefresh: options?.forceRefresh,
+  });
+}
+
+export function getRecommendationsPath(
+  groundIds: string[],
+  options?: {
+    windowStartUtc?: string;
+    durationHrs?: number;
+    simulation?: SimulationParams;
+  },
+): string {
   const qs = buildQuery({
     groundIds: groundIds.join(","),
-    ...simulationQueryFields(sim),
+    windowStartUtc: options?.windowStartUtc,
+    durationHrs: options?.durationHrs ?? 2,
+    ...simulationQueryFields(options?.simulation),
   });
-  return apiRequest<CompareResponse>(`/v1/compare${qs}`, { signal });
+  return `/v1/recommendations${qs}`;
 }
 
 export function getRecommendations(
@@ -323,18 +446,17 @@ export function getRecommendations(
     windowStartUtc?: string;
     durationHrs?: number;
     simulation?: SimulationParams;
+    forceRefresh?: boolean;
   },
   signal?: AbortSignal,
 ): Promise<RecommendationResponse> {
-  const qs = buildQuery({
-    groundIds: groundIds.join(","),
-    windowStartUtc: options?.windowStartUtc,
-    durationHrs: options?.durationHrs ?? 2,
-    ...simulationQueryFields(options?.simulation),
-  });
-  return apiRequest<RecommendationResponse>(`/v1/recommendations${qs}`, {
-    signal,
-  });
+  return apiRequest<RecommendationResponse>(
+    getRecommendationsPath(groundIds, options),
+    {
+      signal,
+      forceRefresh: options?.forceRefresh,
+    },
+  );
 }
 
 export function getAdminIngestionStatus(
@@ -345,6 +467,6 @@ export function getAdminIngestionStatus(
   const qs = buildQuery({ limit });
   return apiRequest<AdminIngestionStatusResponse>(
     `/v1/admin/ingestion-status${qs}`,
-    { adminKey, signal },
+    { adminKey, signal, cacheTtlMs: 0 },
   );
 }

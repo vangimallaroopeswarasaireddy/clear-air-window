@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Compass, PlusCircle, RefreshCw } from "lucide-react";
-import { getGroundStations } from "../lib/api";
+import { getGroundStations, getGroundStationsPath } from "../lib/api";
 import {
   formatAgeMinutes,
   formatDistanceKm,
@@ -72,9 +72,15 @@ export function MapPage() {
   };
 
   const stationsQuery = useApiResource(
-    (signal) => getGroundStations(selectedGroundId, radiusKm, signal),
+    (signal, { forceRefresh }) =>
+      getGroundStations(selectedGroundId, radiusKm, signal, { forceRefresh }),
     [selectedGroundId, radiusKm],
     Boolean(selectedGround),
+    {
+      cachePath: selectedGround
+        ? getGroundStationsPath(selectedGroundId, radiusKm)
+        : null,
+    },
   );
 
   const stations = stationsQuery.data?.stations ?? [];

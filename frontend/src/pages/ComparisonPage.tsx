@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Compass, Info, Loader2, PlusCircle, RefreshCw } from "lucide-react";
-import { compareGrounds } from "../lib/api";
+import { compareGrounds, compareGroundsPath } from "../lib/api";
 import { formatIstDateTime } from "../lib/format";
 import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
@@ -49,6 +49,7 @@ export function ComparisonPage() {
     [searchParams],
   );
   const [invalidIdsNotice, setInvalidIdsNotice] = useState<string | null>(null);
+  const [windowsRefreshKey, setWindowsRefreshKey] = useState<number>(0);
 
   const validGroundIdSet = useMemo(
     () => new Set(allGrounds.map((g) => g.groundId)),
@@ -192,7 +193,7 @@ export function ComparisonPage() {
   const staleKey = staleStationIds.join(",");
 
   const compareQuery = useApiResource(
-    (signal) =>
+    (signal, { forceRefresh }) =>
       compareGrounds(
         selectedIds,
         {
@@ -200,12 +201,21 @@ export function ComparisonPage() {
           staleStationIds,
         },
         signal,
+        { forceRefresh },
       ),
     [selectedKey, ageOffsetMins, staleKey],
     canCompare,
+    {
+      cachePath: canCompare
+        ? compareGroundsPath(selectedIds, { ageOffsetMins, staleStationIds })
+        : null,
+    },
   );
 
-  const windowsMap = useGroundWindowsMap(canCompare ? selectedIds : []);
+  const windowsMap = useGroundWindowsMap(
+    canCompare ? selectedIds : [],
+    windowsRefreshKey,
+  );
 
   const availableStations = useMemo(() => {
     const map = new Map<string, ContributorStation>();
@@ -295,6 +305,7 @@ export function ComparisonPage() {
               onClick={() => {
                 groundsQuery.refetch();
                 compareQuery.refetch();
+                setWindowsRefreshKey((prev) => prev + 1);
               }}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
-import { getForecastWindows } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import {
+  getForecastWindows,
+  getForecastWindowsPath,
+  peekCachedPath,
+} from "../lib/api";
 import type { ForecastWindowsResponse } from "../types/api";
 
 export interface GroundWindowsEntry {
@@ -8,41 +12,85 @@ export interface GroundWindowsEntry {
   failed: boolean;
 }
 
+const DEFAULT_WINDOW_QUERY = { hours: 48, slotLengthHrs: 2 } as const;
+
+function hydrateWindowsFromCache(
+  ids: string[],
+): Record<string, GroundWindowsEntry> {
+  const hydrated: Record<string, GroundWindowsEntry> = {};
+  for (const id of ids) {
+    const cached = peekCachedPath<ForecastWindowsResponse>(
+      getForecastWindowsPath(id, DEFAULT_WINDOW_QUERY),
+    );
+    if (cached !== null) {
+      hydrated[id] = { loading: false, data: cached, failed: false };
+    } else {
+      hydrated[id] = { loading: true, data: null, failed: false };
+    }
+  }
+  return hydrated;
+}
+
 /**
  * Loads ranked 2-hour forecast windows per ground in parallel without blocking
  * the main ground list or letting a single ground failure break other cards.
+ * Hydrates synchronously from the 60s GET cache so filter switches and route
+ * revisits never flash spinners or trigger redundant /windows calls.
  */
 export function useGroundWindowsMap(
   groundIds: string[],
   refreshKey = 0,
 ): Record<string, GroundWindowsEntry> {
   const [entries, setEntries] = useState<Record<string, GroundWindowsEntry>>(
-    {},
+    () => hydrateWindowsFromCache(groundIds),
   );
   const key = groundIds.join(",");
+  const lastRefreshKeyRef = useRef<number>(refreshKey);
 
   useEffect(() => {
     const ids = key ? key.split(",") : [];
+    const forceRefresh = refreshKey !== lastRefreshKeyRef.current;
+    lastRefreshKeyRef.current = refreshKey;
+
     if (ids.length === 0) {
       setEntries({});
+      return;
+    }
+
+    const nextEntries: Record<string, GroundWindowsEntry> = {};
+    const idsToFetch: string[] = [];
+
+    for (const id of ids) {
+      const cached = peekCachedPath<ForecastWindowsResponse>(
+        getForecastWindowsPath(id, DEFAULT_WINDOW_QUERY),
+      );
+      if (!forceRefresh && cached !== null) {
+        nextEntries[id] = { loading: false, data: cached, failed: false };
+      } else {
+        nextEntries[id] = {
+          loading: true,
+          data: forceRefresh ? cached : null,
+          failed: false,
+        };
+        idsToFetch.push(id);
+      }
+    }
+
+    setEntries(nextEntries);
+
+    if (idsToFetch.length === 0) {
       return;
     }
 
     const controller = new AbortController();
     let active = true;
 
-    const initial: Record<string, GroundWindowsEntry> = {};
-    for (const id of ids) {
-      initial[id] = { loading: true, data: null, failed: false };
-    }
-    setEntries(initial);
-
     void Promise.all(
-      ids.map(async (id) => {
+      idsToFetch.map(async (id) => {
         try {
           const data = await getForecastWindows(
             id,
-            { hours: 48, slotLengthHrs: 2 },
+            { ...DEFAULT_WINDOW_QUERY, forceRefresh },
             controller.signal,
           );
           if (!active) {

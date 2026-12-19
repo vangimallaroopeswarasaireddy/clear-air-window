@@ -23,7 +23,11 @@ export function AdminPage() {
   const session = useAdminSession();
   const [includeInactive, setIncludeInactive] = useState(false);
 
-  const healthQuery = useApiResource((signal) => getHealth(signal), [], true);
+  const healthQuery = useApiResource(
+    (signal) => getHealth(signal, { cacheTtlMs: 0, forceRefresh: true }),
+    [],
+    true,
+  );
 
   const ingestionQuery = useApiResource(
     (signal) => getAdminIngestionStatus(session.adminKey, 20, signal),

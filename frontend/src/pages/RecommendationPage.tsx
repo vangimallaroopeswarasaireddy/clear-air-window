@@ -8,7 +8,12 @@ import {
   PlusCircle,
   RefreshCw,
 } from "lucide-react";
-import { getForecastWindows, getRecommendations } from "../lib/api";
+import {
+  getForecastWindows,
+  getForecastWindowsPath,
+  getRecommendations,
+  getRecommendationsPath,
+} from "../lib/api";
 import {
   formatIstDateTime,
   formatIstTimeRange,
@@ -197,7 +202,7 @@ export function RecommendationPage() {
   const staleKey = staleStationIds.join(",");
 
   const recQuery = useApiResource(
-    (signal) =>
+    (signal, { forceRefresh }) =>
       getRecommendations(
         selectedIds,
         {
@@ -206,25 +211,46 @@ export function RecommendationPage() {
             ageOffsetMins,
             staleStationIds,
           },
+          forceRefresh,
         },
         signal,
       ),
     [selectedKey, durationHrs, ageOffsetMins, staleKey],
     hasSelection,
+    {
+      cachePath: hasSelection
+        ? getRecommendationsPath(selectedIds, {
+            durationHrs,
+            simulation: {
+              ageOffsetMins,
+              staleStationIds,
+            },
+          })
+        : null,
+    },
   );
 
   const primaryGroundId =
     recQuery.data?.winnerGroundId ?? selectedIds[0] ?? "";
 
   const windowsQuery = useApiResource(
-    (signal) =>
+    (signal, { forceRefresh }) =>
       getForecastWindows(
         primaryGroundId,
-        { hours: 48, slotLengthHrs: durationHrs },
+        { hours: 48, slotLengthHrs: durationHrs, forceRefresh },
         signal,
       ),
     [primaryGroundId, durationHrs],
     primaryGroundId.length > 0,
+    {
+      cachePath:
+        primaryGroundId.length > 0
+          ? getForecastWindowsPath(primaryGroundId, {
+              hours: 48,
+              slotLengthHrs: durationHrs,
+            })
+          : null,
+    },
   );
 
   const topSlot = windowsQuery.data?.rankedSlots?.[0] ?? null;
