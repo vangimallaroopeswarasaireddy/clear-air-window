@@ -19,6 +19,7 @@ import {
   formatIstTimeRange,
   formatPm25,
 } from "../lib/format";
+import { describeObservationTimestamp } from "../lib/freshness";
 import { useApiResource } from "../hooks/useApiResource";
 import { useGrounds } from "../hooks/useGrounds";
 import { Button, ButtonLink } from "../components/common/Button";
@@ -463,7 +464,13 @@ export function RecommendationPage() {
                 </h2>
 
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                  {recQuery.data.groundsEvaluated.map((entry) => (
+                  {recQuery.data.groundsEvaluated.map((entry) => {
+                    const timestampInfo = describeObservationTimestamp({
+                      sourceType: entry.sourceType,
+                      observedAtUtc: entry.observedAtUtc,
+                      lastReportedAgo: entry.lastReportedAgo,
+                    });
+                    return (
                     <article
                       key={entry.groundId}
                       className="space-y-4 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]"
@@ -506,20 +513,29 @@ export function RecommendationPage() {
 
                         <div className="space-y-1.5 rounded-lg border border-stone-border bg-canvas/75 p-3 text-xs">
                           <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
-                            Observation Freshness
+                            {timestampInfo.sectionHeading}
                           </p>
-                          <FreshnessBadge tier={entry.freshnessTier} />
+                          <FreshnessBadge
+                            tier={entry.freshnessTier}
+                            sourceType={entry.sourceType}
+                            observedAtUtc={entry.observedAtUtc}
+                          />
                           <p className="pt-1 text-ink-700 tabular-nums">
                             <Clock
                               className="mr-1 inline h-3 w-3 text-ink-500"
                               aria-hidden="true"
                             />
-                            Observed: {formatIstDateTime(entry.observedAtUtc)} (
-                            {entry.lastReportedAgo})
+                            {timestampInfo.timestampLabel}:{" "}
+                            {timestampInfo.formattedTimestamp}
                           </p>
                           <p className="font-mono text-[11px] text-ink-500 tabular-nums">
                             Ingested: {formatIstDateTime(entry.ingestedAtUtc)}
                           </p>
+                          {timestampInfo.provenanceNote && (
+                            <p className="text-[11px] leading-snug text-ink-600">
+                              {timestampInfo.provenanceNote}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -538,7 +554,8 @@ export function RecommendationPage() {
                         </Link>
                       </div>
                     </article>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

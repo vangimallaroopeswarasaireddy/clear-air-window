@@ -316,7 +316,11 @@ export function MapPage() {
                           </td>
                           <td className="px-3 py-2.5 whitespace-nowrap">
                             <div className="space-y-1">
-                              <FreshnessBadge tier={st.freshnessTier} />
+                              <FreshnessBadge
+                                tier={st.freshnessTier}
+                                sourceType="ground_station"
+                                observedAtUtc={st.observedAtUtc}
+                              />
                               <p className="font-mono text-[11px] text-ink-500 tabular-nums">
                                 {formatAgeMinutes(st.ageMins)}
                               </p>

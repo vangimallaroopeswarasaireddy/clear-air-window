@@ -18,6 +18,11 @@ import {
   formatIstDateTime,
   formatPm25,
 } from "../../lib/format";
+import {
+  describeFreshnessBadge,
+  describeObservationTimestamp,
+  describeSourceShortLabel,
+} from "../../lib/freshness";
 
 interface CampusAirMapProps {
   grounds: GroundItem[];
@@ -204,11 +209,23 @@ export function CampusAirMap({
                         : ""}
                     </p>
                     <p>
-                      Freshness: <strong>{station.freshnessTier}</strong> (
-                      {formatAgeMinutes(station.ageMins)})
+                      Freshness:{" "}
+                      <strong>
+                        {
+                          describeFreshnessBadge(
+                            station.freshnessTier,
+                            "ground_station",
+                            station.observedAtUtc,
+                          ).label
+                        }
+                      </strong>{" "}
+                      ({formatAgeMinutes(station.ageMins)})
                     </p>
                     <div className="border-t border-stone-border pt-1 text-[11px] text-ink-600">
-                      <p>Observed: {formatIstDateTime(station.observedAtUtc)}</p>
+                      <p>
+                        Station Observed:{" "}
+                        {formatIstDateTime(station.observedAtUtc)}
+                      </p>
                       <p>Ingested: {formatIstDateTime(station.ingestedAtUtc)}</p>
                       <p className="font-mono text-[10px]">
                         {station.lat.toFixed(4)}, {station.lon.toFixed(4)}
@@ -224,6 +241,12 @@ export function CampusAirMap({
           {visibleGrounds.map((ground) => {
             const isSelected = selectedGround?.groundId === ground.groundId;
             const snap = ground.latestSnapshot;
+            const snapTimestamp = snap
+              ? describeObservationTimestamp({
+                  sourceType: snap.sourceType,
+                  observedAtUtc: snap.observedAtUtc,
+                })
+              : null;
             return (
               <CircleMarker
                 key={`ground-${ground.groundId}`}
@@ -248,7 +271,7 @@ export function CampusAirMap({
                         <span className="font-mono">{ground.groundId}</span>
                       </p>
                     </div>
-                    {snap ? (
+                    {snap && snapTimestamp ? (
                       <>
                         <p>
                           PM2.5:{" "}
@@ -262,7 +285,14 @@ export function CampusAirMap({
                           </strong>
                         </p>
                         <p className="text-[11px] text-ink-600">
-                          Observed: {formatIstDateTime(snap.observedAtUtc)}
+                          Source:{" "}
+                          <strong>
+                            {describeSourceShortLabel(snap.sourceType)}
+                          </strong>
+                        </p>
+                        <p className="text-[11px] text-ink-600">
+                          {snapTimestamp.timestampLabel}:{" "}
+                          {snapTimestamp.formattedTimestamp}
                         </p>
                       </>
                     ) : (

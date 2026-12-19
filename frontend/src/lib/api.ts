@@ -241,6 +241,34 @@ async function performFetch<T>(
   return payload as T;
 }
 
+function raceWithAbortSignal<T>(
+  promise: Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  if (!signal) {
+    return promise;
+  }
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (err: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
 async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -253,10 +281,14 @@ async function apiRequest<T>(
     (options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS) > 0;
 
   if (isCacheableGet) {
+    if (options.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
     // Share a single un-aborted network call across concurrent subscribers so
-    // rapid route switches never cancel or duplicate in-flight fetches.
+    // rapid route switches never cancel sibling subscribers, while still
+    // rejecting an aborted caller's own Promise promptly with AbortError.
     const cacheKey = `${getApiBaseUrl()}${path}`;
-    return getOrFetchCached<T>(
+    const sharedPromise = getOrFetchCached<T>(
       cacheKey,
       () => performFetch<T>(path, { ...options, signal: undefined }),
       {
@@ -264,6 +296,7 @@ async function apiRequest<T>(
         forceRefresh: options.forceRefresh,
       },
     );
+    return raceWithAbortSignal(sharedPromise, options.signal);
   }
 
   const result = await performFetch<T>(path, options);

@@ -10,6 +10,7 @@ import {
   formatPm25,
   formatWeightPercent,
 } from "../../lib/format";
+import { describeObservationTimestamp } from "../../lib/freshness";
 import { ConfidenceBadge } from "../common/ConfidenceBadge";
 import { CpcbBandBadge } from "../common/CpcbBandBadge";
 import { FreshnessBadge } from "../common/FreshnessBadge";
@@ -52,6 +53,11 @@ export function ComparisonColumn({
         )
       : null;
   const bestSlot = windowsEntry?.data?.rankedSlots?.[0] ?? null;
+  const timestampInfo = describeObservationTimestamp({
+    sourceType: entry.sourceType,
+    observedAtUtc: entry.observedAtUtc,
+    lastReportedAgo: entry.lastReportedAgo,
+  });
 
   return (
     <article
@@ -138,17 +144,25 @@ export function ComparisonColumn({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium text-ink-700">Freshness:</span>
-            <FreshnessBadge tier={entry.freshnessTier} />
+            <span className="font-medium text-ink-700">
+              {entry.sourceType === "ground_station"
+                ? "Station Freshness:"
+                : "Evidence Status:"}
+            </span>
+            <FreshnessBadge
+              tier={entry.freshnessTier}
+              sourceType={entry.sourceType}
+              observedAtUtc={entry.observedAtUtc}
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-1 text-ink-600">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3 text-ink-500" aria-hidden="true" />
-              Observed:
+              {timestampInfo.timestampLabel}:
             </span>
             <span className="font-mono text-[11px] text-ink-900 tabular-nums">
-              {formatIstDateTime(entry.observedAtUtc)} ({entry.lastReportedAgo})
+              {timestampInfo.formattedTimestamp}
             </span>
           </div>
 
@@ -158,6 +172,12 @@ export function ComparisonColumn({
               {formatIstDateTime(entry.ingestedAtUtc)}
             </span>
           </div>
+
+          {timestampInfo.provenanceNote && (
+            <p className="pt-0.5 text-[11px] leading-snug text-ink-600">
+              {timestampInfo.provenanceNote}
+            </p>
+          )}
         </div>
 
         {/* Forecast Slot Comparison */}

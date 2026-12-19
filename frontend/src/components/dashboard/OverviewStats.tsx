@@ -1,5 +1,6 @@
 import { Activity, Clock, MapPin, ShieldCheck } from "lucide-react";
 import { formatIstDateTime } from "../../lib/format";
+import { isFreshStationSnapshot } from "../../lib/freshness";
 import type { GroundItem } from "../../types/api";
 
 interface OverviewStatsProps {
@@ -22,10 +23,9 @@ export function OverviewStats({
     return band === "HIGH" || band === "MEDIUM";
   }).length;
 
-  const freshCount = grounds.filter((g) => {
-    const tier = g.latestSnapshot?.freshnessTier;
-    return tier === "VERY_FRESH" || tier === "FRESH";
-  }).length;
+  const freshCount = grounds.filter((g) =>
+    isFreshStationSnapshot(g.latestSnapshot),
+  ).length;
 
   const pm25Values = grounds
     .map((g) => g.latestSnapshot?.estimatedPm25)
@@ -67,7 +67,7 @@ export function OverviewStats({
       accent: "border-sage-200 bg-sage-100 text-forest-900",
     },
     {
-      label: "Fresh Readings",
+      label: "Fresh Station Readings",
       unitSuffix: "(≤ 60m)",
       value: `${freshCount} / ${totalGrounds}`,
       helper: generatedAtUtc
