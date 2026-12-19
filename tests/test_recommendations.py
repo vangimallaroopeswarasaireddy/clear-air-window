@@ -74,11 +74,39 @@ def test_model_only_grounds_never_win() -> None:
     assert (result.winnerGroundId, result.verdict.value) == (None, "CAUTION")
 
 
-def test_four_grounds_and_single_ground() -> None:
+def test_four_grounds_pick_the_best_supported_cleanest() -> None:
     grounds = [ground(n, 1, 15, pm) for n, pm in [("a", 90), ("b", 40), ("c", 70), ("d", 60)]]
-    assert compare_grounds(grounds).winnerGroundId == "b"
-    single = compare_grounds(grounds[1:2])
-    assert (single.winnerGroundId, single.verdict.value) == (None, "MORE_FAVOURABLE")
+    result = compare_grounds(grounds)
+    assert (result.winnerGroundId, result.verdict.value) == ("b", "MORE_FAVOURABLE")
+
+
+def test_single_ground_is_never_more_favourable() -> None:
+    good = ground("a", 1, 15, 40)
+    assert good.verdict.value == "MORE_FAVOURABLE"
+
+    result = compare_grounds([good])
+    assert (result.winnerGroundId, result.verdict.value) == (None, "CAUTION")
+    assert result.verdictLabel == "Caution: additional verification recommended"
+    assert result.summaryReason == "Only a was selected, so there is nothing to compare it with."
+    assert good.verdict.value == "MORE_FAVOURABLE"
+
+
+@pytest.mark.parametrize(
+    ("evaluation", "verdict"),
+    [
+        (ground("poor", 1, 15, 130), "CAUTION"),
+        (ground("stale", 12, 240, 45), "CAUTION"),
+        (evaluate_ground("model", [], NOW, fallback=model_value(pm25=40)), "CAUTION"),
+        (evaluate_ground("pm10", [station(1, 15, pm25=None)], NOW), "CAUTION"),
+        (evaluate_ground("empty", [], NOW), "INSUFFICIENT"),
+        (ground("expired", 1, 10080, 40), "INSUFFICIENT"),
+    ],
+)
+def test_single_ground_with_weak_or_missing_data(
+    evaluation: GroundEvaluation, verdict: str
+) -> None:
+    result = compare_grounds([evaluation])
+    assert (result.winnerGroundId, result.verdict.value) == (None, verdict)
 
 
 def test_four_hour_simulation_removes_the_winner_without_changing_inputs() -> None:
