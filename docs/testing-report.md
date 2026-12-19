@@ -1,6 +1,6 @@
 # Testing Report
 
-**Owner:** Sahithi · **Last run:** 18 December 2026 · **Status:** local tests pass, and the live API and website work in `ap-southeast-2`. Colour contrast has not been checked.
+**Owner:** Sahithi · **Last run:** 19 December 2026 · **Status:** local tests pass, and the live API and website work in `ap-southeast-2`, including phone layout and colour contrast.
 
 ## Result
 
@@ -14,6 +14,29 @@
 Run on Windows 11 with Python 3.13. GitHub Actions runs the same checks on Python 3.12.
 
 **Known local difference:** on Python 3.13, `export_openapi.py --check` reports `docs/openapi.yaml` as out of date. The only difference is the standard wording for error 422 ("Unprocessable Content" instead of "Unprocessable Entity"). Use Python 3.12 for this check.
+
+## Live checks, 19 December 2026
+
+Run between 12:45 and 1:10 PM IST against `main` at commit `c2032ea`. All requests were read-only.
+
+| Check | Result |
+| :--- | :--- |
+| Phone (390 px) | Home, dashboard, comparison, map, analytics, recommendations, methodology and admin fit without sideways scrolling. The map's *Focus Ground* dropdown is fixed |
+| Links | All 14 links on the home page open |
+| Colour contrast | About 2,000 pieces of text on 10 pages meet WCAG AA (4.5:1, or 3:1 for large text) |
+| Console | No errors on any page |
+| Unknown ground in a link | The comparison, recommendation and map pages say the ground was not found or ignore it, and show a valid ground instead |
+| Unknown page address | Amplify shows a plain "Not Found" page. The site's own links all work |
+| API input checks | `radiusKm=999`, `radiusKm=nan`, a negative `ageOffsetMins`, a duplicate ground and five grounds are all rejected with 422 |
+| Simulator | Station buttons, *+7 hrs* and *Reset Simulation* all work. The `SIMULATION ACTIVE` banner appears and disappears |
+| Old stations (+7 hours) | Every station expires and the grounds use the model value, capped at 35 LOW |
+| Old distant station | With Greater Noida's nearest station expired, it uses stations 11.6 km and more away: 69 MEDIUM |
+| Stations offline for a week | Model value, 35 LOW, and a disclosure that the station reading is too old |
+| Single-ground fix | Merged, but the live API still returned `MORE_FAVOURABLE` for one ground at 12:50 PM, because the backend had not been redeployed yet |
+
+**Demo pair.** No single station changed the result for any pair of grounds, because each ground now has up to four nearby stations. Making all four of Greater Noida's stations 4 hours older changed it at 1 PM (81 to 40/100, *Caution*), but not at 1:15 PM (87 to 66/100, still preferred), because its readings had become more recent. Making them 7 hours older always expires them: Greater Noida falls to the model value at 35/100 and the result changes to *Caution*, with the message that its data is much weaker. The demo script uses this 7-hour version.
+
+**Known display issue.** When a ground falls back to the model, its card shows *Very Fresh* and an observed time about 20 minutes ago. That time is the forecast hour, not a measurement. The score is still capped at 35.
 
 ## Live checks, 18 December 2026
 
@@ -102,7 +125,8 @@ Both follow the current README rules. All scoring numbers are in `backend/core/c
 - [ ] Permanent tests for the three ingestor fixes
 - [x] Live API in `ap-southeast-2`
 - [x] Live Amplify website: pages, simulator, phone layout
-- [ ] Colour contrast, and the website's empty and error states on the live site
+- [x] Colour contrast, and the website's error states on the live site
+- [ ] Single-ground fix on the live API, after the backend is redeployed
 
 ## Run the tests
 
