@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Award, CalendarClock, Clock, Compass, MapPin } from "lucide-react";
-import type { CompareGroundEntry } from "../../types/api";
+import type { CompareGroundEntry, VerdictCode } from "../../types/api";
 import type { GroundWindowsEntry } from "../../hooks/useGroundWindowsMap";
 import {
   formatAgeMinutes,
@@ -19,6 +19,7 @@ import { FactorBreakdownBars } from "./FactorBreakdownBars";
 interface ComparisonColumnProps {
   entry: CompareGroundEntry;
   isWinner: boolean;
+  verdict?: VerdictCode;
   windowsEntry?: GroundWindowsEntry;
   auditLinkQuery: string;
 }
@@ -26,6 +27,7 @@ interface ComparisonColumnProps {
 export function ComparisonColumn({
   entry,
   isWinner,
+  verdict,
   windowsEntry,
   auditLinkQuery,
 }: ComparisonColumnProps) {
@@ -72,12 +74,18 @@ export function ComparisonColumn({
                 <span className="font-mono text-[11px]">{entry.groundId}</span>
               </p>
             </div>
-            {isWinner && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-sage-200 bg-sage-100 px-2.5 py-0.5 text-xs font-semibold text-forest-900">
-                <Award className="h-3.5 w-3.5" aria-hidden="true" />
-                More Favourable
-              </span>
-            )}
+            {isWinner &&
+              (verdict === "CAUTION" ? (
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                  <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                  Leading (Caution)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-md border border-sage-200 bg-sage-100 px-2.5 py-0.5 text-xs font-semibold text-forest-900">
+                  <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                  More Favourable
+                </span>
+              ))}
           </div>
           <p className="text-xs leading-relaxed text-ink-600">{entry.reason}</p>
         </div>
@@ -162,7 +170,12 @@ export function ComparisonColumn({
               />
               Best 2-Hr Forecast
             </span>
-            <SourceTypeBadge sourceType="model_forecast" />
+            <SourceTypeBadge
+              sourceType={
+                windowsEntry?.data?.sourceType ??
+                (windowsEntry?.loading ? "model_forecast" : "unavailable")
+              }
+            />
           </div>
           {windowsEntry?.loading ? (
             <p className="mt-1.5 text-ink-500">Loading CAMS forecast...</p>

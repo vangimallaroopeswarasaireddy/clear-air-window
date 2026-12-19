@@ -85,22 +85,37 @@ def get_allowed_origins() -> list[str]:
         origin = item.strip().rstrip("/")
         if not origin:
             continue
-        if origin == "*":
-            logger.warning("Wildcard '*' in ALLOWED_ORIGINS rejected; use explicit origins.")
+        if "*" in origin:
+            logger.warning(
+                "Wildcard origin in ALLOWED_ORIGINS rejected; use explicit origins."
+            )
             continue
         if origin not in origins:
             origins.append(origin)
-    return origins or ["http://localhost:5173"]
+    if origins:
+        return origins
+    if os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        logger.error("No valid explicit origins configured in ALLOWED_ORIGINS.")
+        return []
+    return ["http://localhost:5173"]
 
 
 def use_inmemory_repo() -> bool:
-    """Return True when local in-memory store mode is enabled."""
-    return os.getenv("USE_INMEMORY_REPO", "true").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
+    """Return True when local in-memory store mode is enabled.
+
+    Defaults to False when running in Lambda or when DYNAMODB_TABLE is set,
+    and fails closed if USE_INMEMORY_REPO is explicitly enabled in Lambda.
+    """
+    raw = os.getenv("USE_INMEMORY_REPO")
+    in_lambda = bool(os.getenv("AWS_LAMBDA_FUNCTION_NAME", "").strip())
+    if raw is None or not raw.strip():
+        return not in_lambda and not os.getenv("DYNAMODB_TABLE", "").strip()
+    enabled = raw.strip().lower() in {"1", "true", "yes", "on"}
+    if in_lambda and enabled:
+        raise RuntimeError(
+            "USE_INMEMORY_REPO=true is forbidden inside AWS Lambda production runtime."
+        )
+    return enabled
 
 
 @lru_cache(maxsize=2)
@@ -116,9 +131,10 @@ def _fetch_ssm_parameter(param_name: str, region_name: str) -> str:
 
 def get_admin_api_key() -> str | None:
     """Load admin API key from local env override or SSM Parameter Store."""
-    local_override = os.getenv("ADMIN_API_KEY", "").strip()
-    if local_override:
-        return local_override
+    if not os.getenv("AWS_LAMBDA_FUNCTION_NAME", "").strip():
+        local_override = os.getenv("ADMIN_API_KEY", "").strip()
+        if local_override:
+            return local_override
 
     param_name = os.getenv("ADMIN_API_KEY_PARAM", "").strip()
     if not param_name:

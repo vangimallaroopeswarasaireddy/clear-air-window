@@ -54,7 +54,7 @@ export function DashboardPage() {
   }, [allGrounds, selectedCity, selectedConfidence]);
 
   const visibleGroundIds = useMemo(
-    () => filteredGrounds.slice(0, 12).map((g) => g.groundId),
+    () => filteredGrounds.map((g) => g.groundId),
     [filteredGrounds],
   );
 

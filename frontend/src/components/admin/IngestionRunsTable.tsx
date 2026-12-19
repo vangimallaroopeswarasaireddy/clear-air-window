@@ -44,15 +44,15 @@ export function IngestionRunsTable({
           <table className="min-w-full divide-y divide-stone-border text-left text-xs">
             <thead className="bg-canvas font-semibold uppercase tracking-wide text-ink-500">
               <tr>
-                <th className="px-3.5 py-2.5">Provider / Run</th>
-                <th className="px-3.5 py-2.5">Status</th>
-                <th className="px-3.5 py-2.5">Started (IST)</th>
-                <th className="px-3.5 py-2.5">Polled</th>
-                <th className="px-3.5 py-2.5">Written</th>
-                <th className="px-3.5 py-2.5">Dupes</th>
-                <th className="px-3.5 py-2.5">HTTP Errs</th>
-                <th className="px-3.5 py-2.5">Duration</th>
-                <th className="px-3.5 py-2.5">Error Summary</th>
+                <th scope="col" className="px-3.5 py-2.5">Provider / Run</th>
+                <th scope="col" className="px-3.5 py-2.5">Status</th>
+                <th scope="col" className="px-3.5 py-2.5">Started (IST)</th>
+                <th scope="col" className="px-3.5 py-2.5">Polled</th>
+                <th scope="col" className="px-3.5 py-2.5">Written</th>
+                <th scope="col" className="px-3.5 py-2.5">Dupes</th>
+                <th scope="col" className="px-3.5 py-2.5">HTTP Errs</th>
+                <th scope="col" className="px-3.5 py-2.5">Duration</th>
+                <th scope="col" className="px-3.5 py-2.5">Error Summary</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-border/70 bg-surface font-mono text-ink-700 tabular-nums">

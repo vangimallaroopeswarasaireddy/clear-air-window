@@ -1,17 +1,23 @@
 # Testing Report
 
-**Owner:** Sahithi · **Last run:** 19 December 2026 · **Status:** local tests pass, and the live API and website work in `ap-southeast-2`, including phone layout and colour contrast.
+**Owner:** Sahithi · **Last updated:** 19 December 2026 (post-audit local run on `fix/full-audit-remediation` + PR #23 live checks on `main` `c2032ea`) · **Status:** local backend (`134` passed) and frontend (`7` passed, lint/tsc/build green) pass, and the live API (PR #22 deployed at `2026-12-19T07:29:56Z`) and website work in `ap-southeast-2`, including phone layout and WCAG AA colour contrast.
 
 ## Result
 
 | Check | Result |
 | :--- | :--- |
-| `python -m pytest` (whole repository) | 121 passed |
+| `.venv\Scripts\python.exe -m pytest -q` (whole repository) | **134 passed**, 2 warnings (`1.43s`) |
 | Scoring and edge-case tests only, offline | 102 passed |
 | Ingestor outage and duplicate tests, offline | 10 passed |
+| API contract tests | 9 passed |
+| Audit regression tests (`tests/test_audit_regressions.py`) | 13 passed |
 | `ruff check backend tests` | All checks passed |
+| `export_openapi.py --check` (Python 3.12) | OpenAPI spec up to date |
+| Frontend `npm test` (`scripts/run-tests.mjs`) | **7 passed**, 0 failed |
+| Frontend `npm run lint` / `npx tsc --noEmit` / `npm run build` | Passed (0 errors; 14 routes + `404.html`) |
+| Frontend `npm audit --omit=dev` | `found 0 vulnerabilities` |
 
-Run on Windows 11 with Python 3.13. GitHub Actions runs the same checks on Python 3.12.
+Post-audit run executed on Windows 11 with `.venv` Python `3.12.10` and Node `v20.19.5`. GitHub Actions runs Python `3.12` and Node `22`.
 
 **Known local difference:** on Python 3.13, `export_openapi.py --check` reports `docs/openapi.yaml` as out of date. The only difference is the standard wording for error 422 ("Unprocessable Content" instead of "Unprocessable Entity"). Use Python 3.12 for this check.
 
@@ -32,7 +38,7 @@ Run between 12:45 and 1:10 PM IST against `main` at commit `c2032ea`. All reques
 | Old stations (+7 hours) | Every station expires and the grounds use the model value, capped at 35 LOW |
 | Old distant station | With Greater Noida's nearest station expired, it uses stations 11.6 km and more away: 69 MEDIUM |
 | Stations offline for a week | Model value, 35 LOW, and a disclosure that the station reading is too old |
-| Single-ground fix | Merged, but the live API still returned `MORE_FAVOURABLE` for one ground at 12:50 PM, because the backend had not been redeployed yet |
+| Single-ground fix | Merged, but the live API still returned `MORE_FAVOURABLE` for one ground at 12:50 PM, because the backend had not been redeployed yet *(subsequently redeployed at `07:29:56Z`; all 4 single-ground calls verified returning `CAUTION` with `winnerGroundId: null` at `07:32Z`)* |
 
 **Demo pair.** No single station changed the result for any pair of grounds, because each ground now has up to four nearby stations. Making all four of Greater Noida's stations 4 hours older changed it at 1 PM (81 to 40/100, *Caution*), but not at 1:15 PM (87 to 66/100, still preferred), because its readings had become more recent. Making them 7 hours older always expires them: Greater Noida falls to the model value at 35/100 and the result changes to *Caution*, with the message that its data is much weaker. The demo script uses this 7-hour version.
 
@@ -62,7 +68,7 @@ Readings were 85 to 175 minutes old, because OpenAQ publishes them about 1 to 2 
 | :--- | :--- |
 | Pages | Home, dashboard, comparison, map, analytics, recommendations, methodology, admin and about all load |
 | Console | No errors |
-| Phone (390 px) | No sideways scrolling. On the map page, the *Focus Ground* dropdown is cut off on the right |
+| Phone (390 px) | No sideways scrolling. Historical note: on `ab3da63`, the map *Focus Ground* dropdown was cut off on the right (fixed later in PR #20; not re-measured on `c2032ea` in this file). |
 | Simulator | Clicking one station's button changes the result, and `SIMULATION ACTIVE — STORED DATA UNCHANGED` is shown |
 | Wording | No page calls a ground or time slot safe or healthy |
 
@@ -132,6 +138,7 @@ Both follow the current README rules. All scoring numbers are in `backend/core/c
 
 ```powershell
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-python -m pytest -v
-ruff check backend tests
+.venv\Scripts\python.exe -m pytest -v
+.venv\Scripts\python.exe -m ruff check backend tests
+cd frontend; npm test; npm run lint; npx tsc --noEmit; npm run build
 ```

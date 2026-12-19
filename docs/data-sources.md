@@ -5,7 +5,7 @@
 - API: v3, `https://api.openaq.org/v3`.
 - Authentication: `X-API-Key`. Local development reads `OPENAQ_API_KEY`;
   Lambda reads the decrypted SSM SecureString at `/clear-air/openaq-api-key`.
-  The follow-up strips surrounding whitespace and rejects empty keys; no keys
+  The client strips surrounding whitespace and rejects empty keys; no keys
   are stored in source code, logs or DynamoDB.
 - Coverage: monitoring stations around the Chennai and Delhi-NCR pilot grounds;
   OpenAQ location discovery uses a radius of up to 25 km.
@@ -13,10 +13,12 @@
 - Sensor metadata is cached in `STATION#{id}/META` for up to 24 hours and
   refreshed when new sensor IDs appear.
 - Polling is centralized in the scheduled Lambda, bounded to 12 OpenAQ calls
-  per invocation with a 70-second ingestion lease. HTTP 429 stops polling
-  until a later run. No provider calls are made by public API requests.
+  per invocation with a 50-second ingestion lease (updated from 70 seconds in
+  local audit fixes so 1-minute schedules are not skipped). HTTP 429 stops
+  polling until a later run and logs rate-limit headers without secrets. No
+  provider calls are made by public API requests.
 
-The follow-up proposes excluding locations whose `datetimeLast.utc` is over
+Location discovery excludes locations whose `datetimeLast.utc` is over
 24 hours old, with current evidence preferred over stale or unknown timestamps
 when selecting at most four nearby non-mobile stations. Explicitly inactive
 locations are skipped. This is a polling policy, not a scoring-rule change.
@@ -42,10 +44,10 @@ locations are skipped. This is a polling policy, not a scoring-rule change.
   grouped. Missing values are not invented.
 - Station metadata includes provider, owner, monitor/mobile flags, coordinates
   and sensor mapping.
-- The follow-up selects current PM2.5 in preference to newer PM10-only records
+- The repository selects current PM2.5 in preference to newer PM10-only records
   within the core freshness window; expired PM2.5 does not hide current PM10.
 - When a missing pollutant later arrives for the same station and observation
-  timestamp, the follow-up stores an append-only `#LATE#` supplement with
+  timestamp, the repository stores an append-only `#LATE#` supplement with
   its own ingestion timestamp. Exact duplicates are skipped; existing
   concentrations are not overwritten. Readers combine only matching station,
   provider and observation timestamps, reporting one history point and the time
@@ -81,12 +83,15 @@ update (18 December 2026).
   are selected in rotation to stay within the invocation budget.
 - Ground records: `GROUND#LIST / GROUND#{id}`.
 - Station metadata: `STATION#{id} / META`.
-- Links: `GROUND#{id} / NEARBY#...`, with a current binding marker.
+- Links: `GROUND#{id} / NEARBY#{generation}#{distKm:06.2f}#{stationId}` (2-day TTL;
+  legacy keys without generation still read during transition), with a
+  `BINDINGS#CURRENT` marker (2-day TTL).
 - Observations: `STATION#{id} / OBS#{observedAtUtc}#{provider}`, 30-day TTL.
-  Proposed compatible append-only extension: `OBS#...#{provider}#LATE#{fields}`.
+  Compatible append-only extension: `OBS#...#{provider}#LATE#{fields}`.
 - Forecasts: `GROUND#{id} / FCST#{targetHourUtc}`, three-day TTL.
-- Snapshots: `GROUND#{id} / SNAPSHOT#LATEST`.
-- Ingestion logs: `SYSTEM#INGEST / RUN#...`, 14-day TTL.
+- Snapshots: `GROUND#{id} / SNAPSHOT#LATEST` (30-day TTL in local audit fixes).
+- Ingestion logs & state: `SYSTEM#INGEST / RUN#...` (14-day TTL),
+  `LOCK#INGESTION` (1-day TTL), and `CURSOR#GROUND`.
 - Repository queries use partition/sort keys and explicit expiry filtering;
   no table Scan operations are used. The repository feeds the existing core
   scoring engine and API schemas.
@@ -106,10 +111,13 @@ Day-2 deployed status (reported by release lead): Open-Meteo wrote
 49 forecast records and a `SNAPSHOT#LATEST` with `model_fallback`;
 all four pilot grounds were seeded.
 
-OpenAQ returned HTTP 401 on location discovery after reading the SSM key.
-The release lead is updating/re-verifying the key. The whitespace-handling
-fix and ingestion edge-case fixes in this follow-up require review and live
-verification after deployment. Do not treat model fallback as a live station.
+OpenAQ integration status (updated 19 December 2026): an earlier HTTP 401
+on location discovery after reading the SSM key was resolved by updating
+`/clear-air/openaq-api-key` (SSM SecureString version 5; local key check
+returned HTTP 200). The whitespace-handling and ingestion edge-case fixes
+above are merged on `main` (`c2032ea`, PR #22; originally landed in PR #14),
+and scheduled `IngestorFunction` runs in `ap-southeast-2` (`rate(5 minutes)`)
+have returned `200 OK`. Do not treat model fallback as a live station.
 
 Not every station supplies each pollutant or fresh data. The model grid is
 coarser than an individual ground. No source data is fabricated.

@@ -33,18 +33,8 @@ jobs:
       - name: Run Ruff lint checks
         run: ruff check backend tests
 
-      - name: Run pytest (gracefully handle empty suite)
-        shell: bash
-        run: |
-          set +e
-          python -m pytest -v
-          status=$?
-          set -e
-          if [ "$status" -eq 5 ]; then
-            echo "pytest exited with code 5 (no tests collected yet); continuing."
-            exit 0
-          fi
-          exit "$status"
+      - name: Run pytest (fail if empty or failing)
+        run: python -m pytest -v
 
       - name: Verify docs/openapi.yaml matches FastAPI schema
         run: python backend/scripts/export_openapi.py --check
@@ -56,36 +46,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Detect frontend package.json
-        id: detect
-        shell: bash
-        run: |
-          if [ -f frontend/package.json ]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "frontend/package.json not present yet; skipping frontend checks."
-          fi
-
       - name: Set up Node.js 22
-        if: steps.detect.outputs.exists == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: "22"
           package-manager-cache: false
 
       - name: Install frontend dependencies
-        if: steps.detect.outputs.exists == 'true'
         working-directory: frontend
         run: npm ci
 
+      - name: ESLint checks
+        working-directory: frontend
+        run: npm run lint
+
       - name: TypeScript typecheck
-        if: steps.detect.outputs.exists == 'true'
         working-directory: frontend
         run: npx tsc --noEmit
 
+      - name: Run frontend unit & regression tests
+        working-directory: frontend
+        run: npm test
+
       - name: Build frontend bundle
-        if: steps.detect.outputs.exists == 'true'
         working-directory: frontend
         run: npm run build
 
@@ -120,3 +103,6 @@ jobs:
           test -f .aws-sam/build/ApiFunction/backend/api/handler.py
           test -f .aws-sam/build/IngestorFunction/backend/ingestor/handler.py
           ls .aws-sam/build/ApiFunction/pydantic_core/_pydantic_core*.so
+          ls .aws-sam/build/IngestorFunction/pydantic_core/_pydantic_core*.so
+          test ! -e .aws-sam/build/ApiFunction/backend/.env
+          test ! -e .aws-sam/build/IngestorFunction/backend/.env

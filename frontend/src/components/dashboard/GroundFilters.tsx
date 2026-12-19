@@ -42,12 +42,12 @@ export function GroundFilters({
           <span>Filters:</span>
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-ink-700">
+        <label className="flex min-w-0 w-full items-center gap-2 text-xs font-medium text-ink-700 sm:w-auto">
           <span className="sr-only">Filter by city</span>
           <select
             value={selectedCity}
             onChange={(e) => onCityChange(e.target.value)}
-            className="min-h-[38px] rounded-lg border border-stone-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-900 focus:border-forest-800 focus:outline-none sm:min-h-0"
+            className="min-h-[38px] w-full min-w-0 max-w-full rounded-lg border border-stone-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-900 focus:border-forest-800 focus:outline-none sm:min-h-0 sm:w-auto"
           >
             <option value="">All Cities</option>
             {cities.map((city) => (

@@ -122,7 +122,7 @@ const WHY_POINTS = [
 export function LandingPage() {
   const configured = isApiConfigured();
   const health = useApiResource((signal) => getHealth(signal), [], configured);
-  const groundsQuery = useGrounds();
+  const groundsQuery = useGrounds({ enabled: configured });
   const liveGrounds = groundsQuery.data?.grounds ?? [];
 
   return (

@@ -32,7 +32,7 @@ def _beats(ground: GroundEvaluation, other: GroundEvaluation) -> bool:
     lead = ground.confidenceScore - other.confidenceScore
     if _is_lower(ground, other):
         return lead > -config.CONFIDENCE_TRAP_GAP
-    similar = abs(ground.estimatedPm25 - other.estimatedPm25) < config.PM25_MEANINGFUL_DELTA
+    similar = not _is_lower(ground, other) and not _is_lower(other, ground)
     return similar and lead >= config.CONFIDENCE_TIEBREAK_GAP
 
 

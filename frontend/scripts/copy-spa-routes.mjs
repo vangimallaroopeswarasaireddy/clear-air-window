@@ -5,9 +5,11 @@
  * AWS Amplify Gen 3 monorepos) even when custom rewrite rules are not applied.
  */
 import { copyFileSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const distDir = resolve(process.cwd(), "dist");
+const frontendDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const distDir = resolve(frontendDir, "dist");
 const sourceHtml = resolve(distDir, "index.html");
 
 const spaRoutes = [

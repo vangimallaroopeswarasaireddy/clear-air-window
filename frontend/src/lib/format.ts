@@ -52,6 +52,12 @@ export function formatUtcDateTime(iso: string | null | undefined): string {
   return `${UTC_DATE_TIME_FORMATTER.format(date)} UTC`;
 }
 
+const IST_DAY_FORMATTER = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+});
+
 export function formatIstTimeRange(
   startIso: string | null | undefined,
   endIso: string | null | undefined,
@@ -61,12 +67,12 @@ export function formatIstTimeRange(
   if (!start || !end) {
     return "Unavailable";
   }
-  const dayLabel = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "short",
-  }).format(start);
-  return `${dayLabel}, ${IST_TIME_FORMATTER.format(start)} – ${IST_TIME_FORMATTER.format(end)} IST`;
+  const startDay = IST_DAY_FORMATTER.format(start);
+  const endDay = IST_DAY_FORMATTER.format(end);
+  if (startDay !== endDay) {
+    return `${startDay}, ${IST_TIME_FORMATTER.format(start)} – ${endDay}, ${IST_TIME_FORMATTER.format(end)} IST`;
+  }
+  return `${startDay}, ${IST_TIME_FORMATTER.format(start)} – ${IST_TIME_FORMATTER.format(end)} IST`;
 }
 
 export function formatRelativeAge(
@@ -77,10 +83,12 @@ export function formatRelativeAge(
   if (!date) {
     return "No observation timestamp";
   }
-  const diffMins = Math.round((nowMs - date.getTime()) / 60000);
-  if (diffMins < -5) {
+  const rawDiffMins = (nowMs - date.getTime()) / 60000;
+  // Match backend/core/freshness.py: strictly < -5.0 minutes is flagged as future.
+  if (rawDiffMins < -5) {
     return "Timestamp in future (flagged)";
   }
+  const diffMins = Math.round(rawDiffMins);
   if (diffMins <= 1) {
     return "Just now";
   }
@@ -110,17 +118,19 @@ export function formatAgeMinutes(ageMins: number | null | undefined): string {
 }
 
 export function formatPm25(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
+  if (
+    value === null ||
+    value === undefined ||
+    !Number.isFinite(value) ||
+    value < 0
+  ) {
     return "—";
   }
   return `${value.toFixed(1)} µg/m³`;
 }
 
 export function formatConcentration(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return "—";
-  }
-  return `${value.toFixed(1)} µg/m³`;
+  return formatPm25(value);
 }
 
 export function formatDistanceKm(km: number | null | undefined): string {
