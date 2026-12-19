@@ -132,7 +132,7 @@ Both follow the current README rules. All scoring numbers are in `backend/core/c
 - [x] Live API in `ap-southeast-2`
 - [x] Live Amplify website: pages, simulator, phone layout
 - [x] Colour contrast, and the website's error states on the live site
-- [ ] Single-ground fix on the live API, after the backend is redeployed
+- [x] Single-ground fix on the live API: all 4 grounds return `CAUTION` with no winner after the 07:29 UTC redeploy
 
 ## Run the tests
 
