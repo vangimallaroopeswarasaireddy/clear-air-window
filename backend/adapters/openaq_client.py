@@ -1,12 +1,23 @@
+import logging
 import os
+import time
 from datetime import UTC, datetime
 from functools import lru_cache
 
 import boto3
 import httpx
 
+logger = logging.getLogger(__name__)
 BASE_URL = "https://api.openaq.org/v3"
-AWS_REGION = "ap-southeast-2"
+_RETRYABLE_STATUSES = {502, 503, 504}
+
+
+def _get_aws_region() -> str:
+    return (
+        os.getenv("AWS_REGION", "").strip()
+        or os.getenv("APP_AWS_REGION", "").strip()
+        or "ap-southeast-2"
+    )
 
 
 class OpenAQRateLimitError(RuntimeError):
@@ -15,11 +26,11 @@ class OpenAQRateLimitError(RuntimeError):
 
 @lru_cache(maxsize=1)
 def get_api_key():
-    # Local development
-    api_key = os.getenv("OPENAQ_API_KEY", "").strip()
-
-    if api_key:
-        return api_key
+    # Local development override (never override SSM inside Lambda)
+    if not os.getenv("AWS_LAMBDA_FUNCTION_NAME", "").strip():
+        api_key = os.getenv("OPENAQ_API_KEY", "").strip()
+        if api_key:
+            return api_key
 
     # AWS Lambda deployment
     parameter_name = os.getenv(
@@ -27,12 +38,12 @@ def get_api_key():
         "/clear-air/openaq-api-key",
     )
 
-    if not os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+    if not os.getenv("AWS_LAMBDA_FUNCTION_NAME", "").strip():
         raise ValueError("OpenAQ API key is missing")
 
     ssm = boto3.client(
         "ssm",
-        region_name=AWS_REGION,
+        region_name=_get_aws_region(),
     )
 
     response = ssm.get_parameter(
@@ -52,23 +63,56 @@ def get_headers():
     return {"X-API-Key": get_api_key()}
 
 
-def make_request(endpoint, params=None):
-    response = httpx.get(
-        f"{BASE_URL}/{endpoint}",
-        headers=get_headers(),
-        params=params,
-        timeout=10.0,
+def _log_rate_limit(headers):
+    retry_after = headers.get("retry-after", "")
+    remaining = headers.get("x-ratelimit-remaining", "")
+    reset = headers.get("x-ratelimit-reset", "")
+    logger.warning(
+        "OpenAQ 429 rate limited (retry_after=%s, remaining=%s, reset=%s)",
+        retry_after or "unknown",
+        remaining or "unknown",
+        reset or "unknown",
     )
 
-    if response.status_code == 429:
-        raise OpenAQRateLimitError(
-            "OpenAQ rate limit reached. "
-            "Stop polling and retry in a later ingestion run."
-        )
 
-    response.raise_for_status()
-
-    return response.json().get("results", [])
+def make_request(endpoint, params=None):
+    url = f"{BASE_URL}/{endpoint}"
+    headers = get_headers()
+    last_exc = None
+    for attempt in range(2):
+        try:
+            response = httpx.get(
+                url,
+                headers=headers,
+                params=params,
+                timeout=10.0,
+            )
+        except (httpx.ConnectError, httpx.ReadTimeout) as exc:
+            last_exc = exc
+            if attempt == 0:
+                time.sleep(0.3)
+                continue
+            raise
+        if response.status_code == 429:
+            _log_rate_limit(response.headers)
+            raise OpenAQRateLimitError(
+                "OpenAQ rate limit reached. "
+                "Stop polling and retry in a later ingestion run."
+            )
+        if response.status_code in _RETRYABLE_STATUSES and attempt == 0:
+            time.sleep(0.3)
+            continue
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise TypeError("OpenAQ response payload must be a JSON object.")
+        results = payload.get("results", [])
+        if not isinstance(results, list):
+            raise TypeError("OpenAQ response 'results' must be a list.")
+        return results
+    if last_exc is not None:
+        raise last_exc
+    raise ValueError("OpenAQ request failed without response.")
 
 
 def get_nearby_stations(latitude, longitude, radius=25000):

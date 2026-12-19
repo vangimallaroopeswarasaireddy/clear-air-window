@@ -13,7 +13,12 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 from backend.api import schemas as s
-from backend.api.deps import APIError, _slugify_ground, build_simulation_state
+from backend.api.deps import (
+    APIError,
+    _slugify_ground,
+    build_simulation_state,
+    get_aws_region,
+)
 from backend.core import config as core_config
 from backend.core.confidence import evaluate_ground
 from backend.core.cpcb_bands import pm25_band
@@ -27,7 +32,6 @@ from backend.core.models import (
 from backend.core.recommendations import compare_grounds as compare_evaluations
 from backend.core.windows import rank_practice_slots
 
-AWS_REGION = "ap-southeast-2"
 POLLUTANTS = ("pm25", "pm10", "no2", "so2", "co", "o3")
 ATTRIBUTIONS = {
     "openaq": {
@@ -137,7 +141,7 @@ class DynamoDBRepository:
                 )
             table = boto3.resource(
                 "dynamodb",
-                region_name=AWS_REGION,
+                region_name=get_aws_region(),
                 config=Config(
                     connect_timeout=2, read_timeout=3, retries={"total_max_attempts": 2}
                 ),
@@ -164,7 +168,8 @@ class DynamoDBRepository:
         result = []
         while True:
             if limit is not None:
-                params["Limit"] = max(1, limit - len(result))
+                # Over-fetch past un-swept expired TTL rows instead of shrinking Limit to 1.
+                params["Limit"] = max(25, limit * 2)
             page = self.table.query(**params)
             result.extend(item for item in page.get("Items", []) if _live(item))
             if limit is not None and len(result) >= limit:
@@ -199,7 +204,13 @@ class DynamoDBRepository:
         if self.put_item(pk, sk, data, immutable=True):
             return True
 
-        combined = _merge_observations(self.query(pk, sk))
+        combined = [
+            item
+            for item in _merge_observations(self.query(pk, sk))
+            if item.get("stationId") == row["stationId"]
+            and item.get("provider") == row["provider"]
+            and item.get("observedAtUtc") == row["observedAtUtc"]
+        ]
         if not combined:
             # An eventually consistent read may briefly miss the prior write.
             # Do not invent a supplement; the next scheduled poll can retry.
@@ -343,28 +354,33 @@ class DynamoDBRepository:
 
     def _links(self, ground):
         # Active binding generation avoids stale links after coordinate edits or rediscovery.
+        # Checks both generation-scoped keys (new) and legacy NEARBY#{dist}#{sid} keys.
         pk = f"GROUND#{ground.groundId}"
         marker = self.get_item(pk, "BINDINGS#CURRENT")
         if not marker or marker.get("groundVersion") != _version(ground):
             return []
         generation = marker["generation"]
+        rows = self.query(pk, f"NEARBY#{generation}#")
+        if not rows:
+            rows = self.query(pk, "NEARBY#")
         return [
             x
-            for x in self.query(pk, "NEARBY#")
+            for x in rows
             if x.get("groundVersion") == _version(ground)
             and x.get("generation") == generation
         ]
 
-    def _latest(self, station_id):
+    def _latest(self, station_id, now=None):
         pk = f"STATION#{station_id}"
-        now = utc_now()
+        now = now or utc_now()
+        upper_obs = f"OBS#{iso_utc(now + timedelta(minutes=core_config.FUTURE_TOLERANCE_MIN))}#\uffff"
         # Search the whole current-evidence window, not just an arbitrary number
         # of recent rows. A newer PM10-only observation must not hide usable PM2.5.
         rows = self.query(
             pk,
             bounds=(
                 f"OBS#{iso_utc(now - timedelta(minutes=core_config.STALE_MAX_MIN))}",
-                f"OBS#{iso_utc(now + timedelta(minutes=core_config.FUTURE_TOLERANCE_MIN))}#\uffff",
+                upper_obs,
             ),
             descending=True,
         )
@@ -378,12 +394,17 @@ class DynamoDBRepository:
                 if row.get(field) is not None:
                     return row
 
-        # Preserve older evidence if no current PM reading exists. The scoring
-        # engine will apply its normal expired-data cap or model fallback.
+        # Preserve older evidence if no current PM reading exists. Bound upper SK so
+        # future-skewed rows cannot fill limit=20 and hide valid older readings.
         historic = [
             row
             for row in _merge_observations(
-                self.query(pk, "OBS#", descending=True, limit=20)
+                self.query(
+                    pk,
+                    bounds=("OBS#", upper_obs),
+                    descending=True,
+                    limit=20,
+                )
             )
             if age_minutes(parse_utc(row["observedAtUtc"]), now) is not None
         ]
@@ -396,7 +417,7 @@ class DynamoDBRepository:
             historic[0] if historic else None,
         )
 
-    def _station_data(self, ground, radius=None):
+    def _station_data(self, ground, radius=None, now=None):
         for link in self._links(ground):
             if float(link["distanceKm"]) > min(
                 ground.maxRadiusKm, radius or ground.maxRadiusKm
@@ -404,7 +425,7 @@ class DynamoDBRepository:
                 continue
             meta = self.station_meta(link["stationId"])
             if meta:
-                yield link, meta, self._latest(link["stationId"])
+                yield link, meta, self._latest(link["stationId"], now=now)
 
     def get_ground_stations(self, ground_id, radius_km):
         ground = self._get_catalog_ground(ground_id)
@@ -452,7 +473,7 @@ class DynamoDBRepository:
     def evaluate(self, ground, stale_station_ids=(), age_offset_mins=0, now=None):
         now = now or utc_now()
         stations = []
-        for link, meta, row in self._station_data(ground):
+        for link, meta, row in self._station_data(ground, now=now):
             row = row or {}
             stations.append(
                 StationReading(
@@ -501,6 +522,7 @@ class DynamoDBRepository:
                 **evaluation.model_dump(mode="json"),
                 "groundVersion": _version(ground),
                 "generatedAtUtc": iso_utc(utc_now()),
+                "ttl": ttl_epoch(30),
             },
         )
 
@@ -554,7 +576,7 @@ class DynamoDBRepository:
                 f"STATION#{link['stationId']}",
                 bounds=(
                     f"OBS#{iso_utc(now - timedelta(hours=hours))}",
-                    f"OBS#{iso_utc(now)}#\uffff",
+                    f"OBS#{iso_utc(now + timedelta(minutes=core_config.FUTURE_TOLERANCE_MIN))}#\uffff",
                 ),
             )
             points.extend(
@@ -666,8 +688,12 @@ class DynamoDBRepository:
         entries, result, now = self._comparison(
             ground_ids, stale_station_ids, age_offset_mins
         )
-        if window_start_utc is not None:
-            # A coarse forecast supports choosing a time, not a verdict between local grounds.
+        # A coarse forecast supports choosing a time, not a verdict between local grounds.
+        # Preserve INSUFFICIENT when there is no reliable evidence at all.
+        if (
+            window_start_utc is not None
+            and result["verdict"] != s.VerdictCode.INSUFFICIENT.value
+        ):
             result.update(
                 winnerGroundId=None,
                 verdict=s.VerdictCode.CAUTION,

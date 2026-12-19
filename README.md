@@ -8,9 +8,9 @@ Built for **Winter Hacks 2026** (Event 03 of the Bharat Builds Tour by WeMakeDev
 | :--- | :--- |
 | **Event** | Winter Hacks 2026 — Dec 17 (8:00 AM IST) to Dec 20 (midnight IST) |
 | **Repository** | https://github.com/vangimallaroopeswarasaireddy/clear-air-window |
-| **Live Web App** | `[To be filled after AWS Amplify Hosting deployment]` |
-| **API Base URL** | `https://8drgul00oh.execute-api.ap-southeast-2.amazonaws.com` *(base URL without trailing `/v1`; `frontend/src/lib/api.ts` appends `/v1/...`)* |
-| **Demo Video (< 3 min)** | `[To be filled after YouTube upload — public or unlisted]` |
+| **Live Web App** | https://clear-air-window-axt9ih.amplify.app (Dashboard: https://clear-air-window-axt9ih.amplify.app/dashboard) |
+| **API Base URL** | `https://<api-id>.execute-api.ap-southeast-2.amazonaws.com` *(placeholder format — set `VITE_API_BASE_URL` from your deployed SAM `HttpApiUrl` output without trailing `/v1`; `frontend/src/lib/api.ts` appends `/v1/...`)* |
+| **Demo Video (< 3 min)** | Pending YouTube upload (public or unlisted, < 3:00) |
 | **AWS Region** | `ap-southeast-2` (Asia Pacific — Sydney) |
 | **Pilot Metro** | **Chennai & Delhi-NCR (Both)** |
 
@@ -66,18 +66,19 @@ Consumer AQI apps commonly flatten heterogeneous station networks into a single 
 
 ## 3. Key Features & UI Screens
 
-Built with **React**, **TypeScript** (`strict: true`), **Vite**, **Tailwind CSS**, **Recharts**, and **Leaflet**:
+Built with **React**, **TypeScript** (`strict: true`), **Vite**, **Tailwind CSS**, **Recharts**, and **Leaflet** (`15` routes total: `/` plus `7` operational workspace screens and `7` public information/legal pages):
 
-| # | Screen | Purpose |
+| # | Screen / Route | Purpose |
 | :--- | :--- | :--- |
-| 1 | **Landing Page** | Introduces the stale-vs-fresh trap, architecture summary, and entry to the dashboard. |
-| 2 | **Dashboard** | Seeded ground cards with PM2.5 (`µg/m³`), observation age, station distance, Confidence Badge, indicative CPCB band, best 2-hour forecast slot, and recommendation summary. |
-| 3 | **Ground Comparison (Hero Screen)** | Side-by-side comparison (`2–4` grounds), factor breakdown bars (`P / F / M / R / D_pen`), and **Simulation Controls** (*Simulate Stale +4 hrs* / *Simulate Offline Station*) clearly badged `SIMULATION ACTIVE — STORED DATA UNCHANGED`. |
-| 4 | **Interactive Map (Leaflet)** | Cricket grounds, monitoring stations, ground-to-station distance connectors (`km`), freshness/confidence markers, and popups. |
-| 5 | **Environmental Analytics (Recharts)** | Trends built **strictly from real ingested observations** (shows an honest empty state if insufficient history exists — no fabricated historical curves). |
-| 6 | **Recommendation Detail** | Complete audit trail: outcome rationale, station weights, missing-data disclosures, and CPCB guidance context. |
-| 7 | **Data Sources & Methodology** | Exact piecewise formulas, hard-cap table, provider attribution, and CPCB vs. US EPA scale warning. |
-| 8 | **Admin & Operations** | Ground CRUD and ingestion health logs gated by `X-Admin-Key` (held only in React state / `sessionStorage`, never hardcoded). |
+| 1 | **Landing Page (`/`)** | Introduces the stale-vs-fresh trap, architecture summary, live campus snapshot preview, and entry to the dashboard. |
+| 2 | **Dashboard (`/dashboard`)** | Seeded ground cards with PM2.5 (`µg/m³`), observation age, station distance, Confidence Badge, indicative CPCB band, best 2-hour forecast slot, and recommendation summary. |
+| 3 | **Ground Comparison (`/compare` — Hero Screen)** | Side-by-side comparison (`2–4` grounds), factor breakdown bars (`P / F / M / R / D_pen`), and **Simulation Controls** (*Simulate Stale +4 hrs* / *Simulate Offline Station*) clearly badged `SIMULATION ACTIVE — STORED DATA UNCHANGED`. |
+| 4 | **Interactive Map (`/map` — Leaflet)** | Cricket grounds, monitoring stations, ground-to-station distance connectors (`km`), freshness/confidence markers, and popups. |
+| 5 | **Environmental Analytics (`/analytics` — Recharts)** | Trends built **strictly from real ingested observations** (shows an honest empty state if insufficient history exists — no fabricated historical curves). |
+| 6 | **Recommendation Detail (`/recommendations`)** | Complete audit trail: outcome rationale, station weights, missing-data disclosures, and CPCB guidance context. |
+| 7 | **Data Sources & Methodology (`/methodology`)** | Exact piecewise formulas, hard-cap table, provider attribution, and CPCB vs. US EPA scale warning. |
+| 8 | **Admin & Operations (`/admin`)** | Ground CRUD and ingestion health logs gated by `X-Admin-Key` (validated server-side via `/v1/admin/ingestion-status`; held only in React state or tab `sessionStorage`, never hardcoded). |
+| 9–15 | **Public Info & Legal Routes** | `/features`, `/about`, `/contact`, `/developers`, `/terms`, `/privacy`, and `/credits` (Team `RUDRA-HV5CR8` attribution, source credits, non-medical terms, and privacy disclosures). |
 
 ---
 
@@ -146,8 +147,8 @@ flowchart TB
 
 | Provider | Role | Endpoint & Auth | Cadence, Limits & Licensing |
 | :--- | :--- | :--- | :--- |
-| **[OpenAQ API v3](https://docs.openaq.org/using-the-api/rate-limits)** | Primary ground-station observations | `https://api.openaq.org/v3` (`X-API-Key` header); `/v3/locations` (`radius` integer `> 0` and `<= 25000` m, default `1000` m), `/v3/locations/{locations_id}`, and latest values | Free General tier: **`60 / minute`, `2,000 / hour`**; HTTP `429` with `x-ratelimit-used`, `x-ratelimit-reset`, `x-ratelimit-limit`, and `x-ratelimit-remaining` headers. Source attribution required; avoid leaving unnecessary polling running indefinitely. |
-| **[Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)** | Hourly practice-window forecasts & gap-fill fallback | `https://air-quality-api.open-meteo.com/v1/air-quality` (hourly `pm10`, `pm2_5`, `nitrogen_dioxide`, `ozone`, `carbon_monoxide`, etc.; no key for free tier) | Backed by **CAMS Global** (`0.4°`, ~`45 km`, 3-hourly, 5-day forecast, updated every 12 hrs). Free/Open-Access tier (**non-commercial only**): **`600/min`, `5,000/hr`, `10,000/day`, `300,000/mo`** (monthly cap noted on pricing page as not yet enforced until usage portal launches). Attribution & modification notice required. **Always labeled `model_forecast` / `model_fallback` — never as a ground station.** |
+| **[OpenAQ API v3](https://docs.openaq.org/using-the-api/rate-limits)** | Primary ground-station observations | `https://api.openaq.org/v3` (`X-API-Key` header); `/v3/locations` (`radius` integer `> 0` and `<= 25000` m, default `1000` m), `/v3/locations/{locations_id}/sensors`, and `/v3/locations/{locations_id}/latest` | Free General tier: **`60 / minute`, `2,000 / hour`**; HTTP `429` with `x-ratelimit-used`, `x-ratelimit-reset`, `x-ratelimit-limit`, and `x-ratelimit-remaining` headers. Source attribution required; avoid leaving unnecessary polling running indefinitely. |
+| **[Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)** | Hourly practice-window forecasts & gap-fill fallback | `https://air-quality-api.open-meteo.com/v1/air-quality` (hourly `pm10`, `pm2_5`, `nitrogen_dioxide`, `ozone`, `carbon_monoxide`, `sulphur_dioxide`; no key for free tier; pipeline requests `forecast_days=3` and retains up to `49` hourly records) | Backed by **CAMS Global** (`0.4°`, ~`45 km`, 3-hourly, up to 5-day forecast upstream, updated every 12 hrs). Free/Open-Access tier (**non-commercial only**): **`600/min`, `5,000/hr`, `10,000/day`, `300,000/mo`**. Attribution & modification notice required. **Always labeled `model_forecast` / `model_fallback` — never as a ground station.** |
 | **data.gov.in — CPCB Real-Time AQI** *(Optional / Stretch)* | Deferred secondary cross-check | `GET https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69` (`api-key` query param; sample key caps at `10` records; `limit` max `1000`; no radius query) | Hourly, All India (`PM2.5`, `PM10`, `SO₂`, `NO₂`, `CO`, `O₃` min/max/avg, no composite AQI field). Licensed under [GODL](https://www.data.gov.in/Godl). Not required for MVP. |
 
 ### India CPCB National AQI Reference (Strict Scale Separation)
@@ -228,11 +229,13 @@ estimated_pm25 = sum(w_i * pm25_i) / sum(w_i)
 | :--- | :--- | :--- | :--- | :--- |
 | Cricket Ground | `GROUND#LIST` | `GROUND#{groundId}` | `name`, `city`, `lat`, `lon`, `surface`, `maxRadiusKm`, `active` | Permanent (soft-delete) |
 | Monitoring Station | `STATION#{stationId}` | `META` | `provider`, `owner`, `name`, `lat`, `lon`, `isMonitor`, `isMobile`, `timezone`, `sensorMap` | Permanent |
-| Ground-Station Link | `GROUND#{groundId}` | `NEARBY#{distKm:06.2f}#{stationId}` | `stationId`, `distanceKm`, `isMonitor`, `lastUpdatedUtc` | Refreshed on ground write |
-| Observation (Immutable) | `STATION#{stationId}` | `OBS#{observedAtUtc}#{provider}` | `pm25`, `pm10`, `no2`, `so2`, `co`, `o3`, `units`, `observedAtUtc`, `ingestedAtUtc`, `anomalyFlags` | `ttl` `+30 days`; `ConditionExpression: attribute_not_exists(SK)` |
-| Forecast Slot | `GROUND#{groundId}` | `FCST#{targetHourUtc}` | `pm25`, `pm10`, gases, `modelName` (`CAMS_GLOBAL`), `modelResKm` (`45`), `modelRunUtc` | `ttl` `+3 days` |
-| Latest Snapshot | `GROUND#{groundId}` | `SNAPSHOT#LATEST` | `estimatedPm25`, `confidenceScore`, `confidenceBand`, `freshnessTier`, `verdict`, `breakdown` | Overwritten per run |
+| Ground-Station Link | `GROUND#{groundId}` | `NEARBY#{generation}#{distKm:06.2f}#{stationId}` *(legacy reads also supported)* | `stationId`, `distanceKm`, `isMonitor`, `groundVersion`, `generation`, `lastUpdatedUtc` | `ttl` `+2 days`; refreshed during scheduled ingestion |
+| Active Binding Marker | `GROUND#{groundId}` | `BINDINGS#CURRENT` | `groundVersion`, `generation` | `ttl` `+2 days`; flipped only after bindings commit |
+| Observation (Immutable) | `STATION#{stationId}` | `OBS#{observedAtUtc}#{provider}` *(append-only supplement `#LATE#{fields}`)* | `pm25`, `pm10`, `no2`, `so2`, `co`, `o3`, `units`, `observedAtUtc`, `ingestedAtUtc`, `anomalyFlags` | `ttl` `+30 days`; `ConditionExpression: attribute_not_exists(SK)` |
+| Forecast Slot | `GROUND#{groundId}` | `FCST#{targetHourUtc}` | `pm25`, `pm10`, gases, `modelName` (`CAMS_GLOBAL`), `modelResKm` (`45`), `modelRunUtc`, `groundVersion` | `ttl` `+3 days` |
+| Latest Snapshot | `GROUND#{groundId}` | `SNAPSHOT#LATEST` | `estimatedPm25`, `confidenceScore`, `confidenceBand`, `freshnessTier`, `verdict`, `breakdown` | `ttl` `+30 days`; overwritten per run |
 | Ingestion Run Log | `SYSTEM#INGEST` | `RUN#{startedAtUtc}#{runId}` | `provider`, `status`, `stationsPolled`, `recordsWritten`, `duplicatesSkipped`, `httpErrors`, `durationMs` | `ttl` `+14 days` |
+| Ingestion Lease / Cursor | `SYSTEM#INGEST` | `LOCK#INGESTION` / `CURSOR#GROUND` | `leaseUntil` (`50s` lease, `1d` TTL) / `lastGroundId` | Overwritten per run |
 | Provider Metadata | `SYSTEM#SOURCE` | `SRC#{providerId}` | `displayName`, `attributionText`, `termsUrl`, `lastOkUtc`, `lastErrorUtc` | Permanent |
 
 No `Scan` operations are used in user-facing API routes.
@@ -247,8 +250,8 @@ All errors follow `{ "error": { "code", "message", "requestId" } }`. Full OpenAP
 | :--- | :--- | :--- |
 | `GET /v1/health` | Liveness, DynamoDB check, `lastIngestUtc`, version | Public |
 | `GET /v1/grounds` | List active cricket grounds with latest snapshots | `?city=&includeInactive=false` |
-| `POST /v1/grounds` | Create ground & bind nearby stations | `X-Admin-Key` (constant-time `hmac.compare_digest`) |
-| `PUT /v1/grounds/{id}` | Update ground details/coordinates & re-bind links | `X-Admin-Key` |
+| `POST /v1/grounds` | Create ground (stations bound during scheduled ingestion) | `X-Admin-Key` (constant-time `hmac.compare_digest`) |
+| `PUT /v1/grounds/{id}` | Update ground details/coordinates (links refreshed on ingestion) | `X-Admin-Key` |
 | `DELETE /v1/grounds/{id}` | Soft-delete ground (`active=false`) | `X-Admin-Key` |
 | `GET /v1/grounds/{id}/stations` | Nearby stations, distances, latest readings, freshness tiers | `?radiusKm=25` |
 | `GET /v1/grounds/{id}/observations/latest` | Latest observations + fallback tag | `?staleStationIds=&ageOffsetMins=` (stateless sim) |
@@ -256,7 +259,7 @@ All errors follow `{ "error": { "code", "message", "requestId" } }`. Full OpenAP
 | `GET /v1/grounds/{id}/windows` | Hourly forecast series + ranked 2-hour practice slots | `?hours=48&slotLengthHrs=2` |
 | `GET /v1/grounds/{id}/confidence` | Full factor breakdown + hard caps | `?staleStationIds=&ageOffsetMins=` |
 | `GET /v1/compare` | Core side-by-side ground comparison + fairness verdict | `?groundIds=g1,g2&staleStationIds=&ageOffsetMins=` |
-| `GET /v1/recommendations` | Structured verdict, reasons, missing data & CPCB note | `?groundIds=g1,g2&windowStartUtc=&durationHrs=2` |
+| `GET /v1/recommendations` | Structured verdict, reasons, missing data & CPCB note (`1–4` grounds; single ground returns `CAUTION` or `INSUFFICIENT`) | `?groundIds=g1,g2&windowStartUtc=&durationHrs=2` |
 | `GET /v1/admin/ingestion-status` | Provider health, duplicate counts, recent runs, errors | `X-Admin-Key`; `?limit=20` |
 
 ### Example `/v1/compare` Ground Entry (Illustrative Schema Shape)
@@ -343,8 +346,10 @@ clear-air-window/
     test_api_contract.py
     test_edge_cases.py
   frontend/
-    .env.example            # VITE_API_BASE_URL=
-    public/_redirects       # Amplify SPA rewrite rule
+    .env.example            # VITE_API_BASE_URL=http://127.0.0.1:8000
+    amplify.jsonc           # Amplify Gen 3 deploy config & spa_fallback setting
+    public/_redirects       # Classic CDN fallback hint (ignored on Amplify Gen 3)
+    scripts/copy-spa-routes.mjs # Post-build script generating 14 static route HTMLs + 404.html
     src/
       types/api.ts
       lib/api.ts
@@ -495,12 +500,12 @@ Record the output API Gateway URL, then:
 2. Manually invoke `IngestorFunction` from the AWS Lambda Console or CLI (`> 70s` apart due to the `LOCK#INGESTION` lease) to populate `ClearAirTable`.
 3. Confirm `ScheduleV2` (EventBridge Scheduler) is enabled so real observations accumulate automatically.
 
-### 3. Deploy Frontend on AWS Amplify Hosting
+### 3. Deploy Frontend on AWS Amplify Hosting (Gen 3)
 
-1. Connect the GitHub repository in **AWS Amplify Hosting** targeting `frontend/` as the app root.
-2. Add environment variable `VITE_API_BASE_URL` set to the deployed API Gateway base URL.
-3. Configure a `200` rewrite rule pointing SPA routes to `/index.html`.
-4. Update API Gateway CORS (`AllowedOrigins`) to the exact `https://*.amplifyapp.com` domain and redeploy `infra/template.yaml`.
+1. Connect the GitHub repository in **AWS Amplify Hosting** targeting `frontend/` as the app root (`RootDirectory: frontend`).
+2. Set environment variable `VITE_API_BASE_URL` to your deployed API Gateway base URL (`HttpApiUrl` output, without trailing `/v1`).
+3. Keep `npm run build` (`vite build && node scripts/copy-spa-routes.mjs`) so all `14` non-root routes plus `404.html` are emitted as static entry points; note Console-configured Amplify Gen 3 (`*.amplify.app`) monorepo builds ignore `frontend/amplify.jsonc` `spa_fallback` for arbitrary unmapped paths such as `/does-not-exist`.
+4. Update API Gateway CORS (`AllowedOrigins`) to the exact `https://<app-domain>.amplify.app` origin and deploy `infra/template.yaml` only after explicit Release Lead approval.
 
 ### 4. Post-Judging Teardown (Avoid Ongoing Resource Clutter)
 
@@ -514,7 +519,7 @@ Remove the Amplify app and SSM parameters manually from the AWS Console once jud
 
 ## 12. Testing & 12 Edge-Case Matrix
 
-Run locally via `.venv\Scripts\python.exe -m pytest -v`. Full observed outputs belong in `docs/testing-report.md` (`114 passed` offline: `95` core/edge-case tests + `10` ingestor outage/duplicate tests + `9` API contract tests).
+Run locally via `.venv\Scripts\python.exe -m pytest -v` (backend) and `npm test` inside `frontend/` (frontend). Full observed outputs belong in `docs/testing-report.md` (**`134` backend tests passed** offline: `102` core/edge-case + `10` ingestor outage/duplicate + `9` API contract + `13` audit regression tests; plus **`7` frontend regression tests passed**).
 
 | # | Edge Case | Expected Behavior | Status |
 | :--- | :--- | :--- | :--- |
@@ -524,8 +529,8 @@ Run locally via `.venv\Scripts\python.exe -m pytest -v`. Full observed outputs b
 | 4 | Old distant station (`18 km`, `300 min`) | `39` (`LOW`), cannot silently beat fresh high-confidence ground | Pass (offline unit & edge-case tests) |
 | 5 | Missing PM2.5 (PM10 only / both missing) | Reduced completeness; both missing capped `25` (`INSUFFICIENT`) | Pass (offline unit & edge-case tests) |
 | 6 | Missing `observedAtUtc` | `F=0.00`, capped `20` (`INSUFFICIENT`) | Pass (offline unit & edge-case tests) |
-| 7 | External API `5xx` / `429` / outage | Run logged `partial\|failed`; prior reading served with aging timestamp | Pass (offline fake-table tests; live AWS pending) |
-| 8 | Duplicate scheduled observations | `attribute_not_exists(SK)` skips duplicate; `duplicatesSkipped` incremented | Pass (offline fake-table tests; live AWS pending) |
+| 7 | External API `5xx` / `429` / outage | Run logged `partial\|failed`; prior reading served with aging timestamp | Pass (offline fake-table unit tests; outage fault-injection not triggered on live AWS) |
+| 8 | Duplicate scheduled observations | `attribute_not_exists(SK)` skips duplicate; `duplicatesSkipped` incremented | Pass (offline fake-table unit tests; scheduled OpenAQ/Open-Meteo runs verified in `ap-southeast-2`) |
 | 9 | Invalid coordinates (`lat=99`, `NaN`) | HTTP `422` validation error; zero DynamoDB writes | Pass (core + API contract tests) |
 | 10 | No station within `50 km` | Open-Meteo `45 km` grid fallback, capped `35` (`LOW`) | Pass (offline unit & edge-case tests) |
 | 11 | Conflicting fresh pair (`40` vs `110 µg/m³`) | `D_pen = -13.46`, disagreement flag visible | Pass (offline unit & edge-case tests) |
@@ -569,10 +574,10 @@ Target duration: **`2:35–2:45` (strictly under 3:00)**. Judges score strictly 
 **Pre-Submission Checklist (by Sunday, Dec 20, 2026 — midnight IST):**
 - [ ] All 4 teammates registered on WeMakeDevs and verified university enrollment on AWS Builder Center
 - [ ] Public GitHub repo with commit history spanning Dec 17–20 (no secrets committed)
-- [ ] Live AWS Amplify URL opens cleanly in a signed-out browser with zero console errors
+- [x] Live AWS Amplify URL (`https://clear-air-window-axt9ih.amplify.app/dashboard`) loads declared routes cleanly with zero console errors *(known Gen 3 caveat: arbitrary unknown URLs return Amplify CDN `404`)*
 - [ ] Public or unlisted YouTube demo video `< 3:00` plays in a signed-out browser and visibly shows AWS running
-- [ ] Writeup complete and **all AI coding tools listed**
-- [ ] `[To be filled]` placeholders in this README replaced with verified links and outputs
+- [ ] Writeup complete and **all AI coding tools confirmed** for every team member (`docs/ai-tools-used.md`)
+- [ ] Remaining pending demo/submission links replaced with verified URLs before final submission
 
 ---
 
@@ -580,7 +585,11 @@ Target duration: **`2:35–2:45` (strictly under 3:00)**. Judges score strictly 
 
 - **Known Limitations:** OpenAQ station coverage varies across Indian towns; Open-Meteo's ~`45 km` CAMS global grid smooths hyper-local spikes; confidence weights are transparent heuristics rather than statistically calibrated probabilities; short-interval sensor values are not official 24-hour CPCB averages.
 - **Future Enhancements:** Amazon Cognito role-based admin auth, optional `data.gov.in` secondary adapter, Amazon S3 raw payload archiving, Amazon SNS stale-network email alerts, wind/rain context, and empirical calibration against co-located reference monitors.
-- **AI Tools Used** *(mandatory Winter Hacks disclosure — update before submitting)*: `[List every AI tool used by Phani, Roopeswara, Hasini, and Sahithi — e.g., Google Antigravity, Gemini, ChatGPT, Claude — and briefly note how each was used.]`
+- **AI Tools Used** *(mandatory Winter Hacks disclosure — see `docs/ai-tools-used.md`; keep in sync before final submission)*:
+  - **Sahithi:** Claude (`Claude Code`) — README/plan review, `backend/core/` scoring engine, unit tests, and drafts of testing report, demo script, and AI tools disclosure.
+  - **Hasini:** ChatGPT (`OpenAI`) — requirements review, OpenAQ/Open-Meteo adapters, DynamoDB repository, normalization & ingestion pipeline, debugging/offline tests, and data-source docs.
+  - **Roopeswara:** Google Antigravity and Gemini — FastAPI `/v1` API, AWS SAM `ap-southeast-2` infrastructure, CI/CD, OpenAPI export, debugging, release-readiness audits, and documentation.
+  - **Phani:** Google Antigravity (`Gemini / Claude`) — React, TypeScript, Vite & Tailwind UI implementation and redesign.
 
 ---
 
@@ -591,4 +600,4 @@ Target duration: **`2:35–2:45` (strictly under 3:00)**. Judges score strictly 
 - **Map Tiles:** OpenStreetMap contributors via Leaflet (ensure tile attribution stays visible in the UI).
 - **Regulatory Reference:** Central Pollution Control Board (CPCB), India — National Air Quality Index framework.
 - **Hackathon Rules:** [WeMakeDevs Winter Hacks Rules](https://www.wemakedevs.org/aws/winter/rules).
-- **License:** `[Choose a license — e.g., MIT License — and add a LICENSE file to the repo root.]`
+- **License:** [MIT License](LICENSE) for Clear Air Window source code (third-party data sources, fonts, icons, and map tiles remain governed by their respective OpenAQ, Open-Meteo non-commercial Open-Access, SIL OFL, ISC, and OpenStreetMap ODbL terms).

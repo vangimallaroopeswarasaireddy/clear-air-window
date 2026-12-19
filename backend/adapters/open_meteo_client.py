@@ -1,7 +1,12 @@
 
+import logging
+import time
+
 import httpx
 
+logger = logging.getLogger(__name__)
 BASE_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+_RETRYABLE_STATUSES = {502, 503, 504}
 
 
 class OpenMeteoRateLimitError(RuntimeError):
@@ -20,21 +25,43 @@ def get_air_quality_forecast(latitude, longitude):
         "forecast_days": 3,
     }
 
-    response = httpx.get(
-        BASE_URL,
-        params=params,
-        timeout=10.0,
-    )
+    last_exc = None
+    for attempt in range(2):
+        try:
+            response = httpx.get(
+                BASE_URL,
+                params=params,
+                timeout=10.0,
+            )
+        except (httpx.ConnectError, httpx.ReadTimeout) as exc:
+            last_exc = exc
+            if attempt == 0:
+                time.sleep(0.3)
+                continue
+            raise
 
-    if response.status_code == 429:
-        raise OpenMeteoRateLimitError(
-            "Open-Meteo rate limit reached. "
-            "Retry in a later ingestion run."
-        )
+        if response.status_code == 429:
+            logger.warning(
+                "Open-Meteo 429 rate limited (retry_after=%s)",
+                response.headers.get("retry-after", "") or "unknown",
+            )
+            raise OpenMeteoRateLimitError(
+                "Open-Meteo rate limit reached. "
+                "Retry in a later ingestion run."
+            )
+        if response.status_code in _RETRYABLE_STATUSES and attempt == 0:
+            time.sleep(0.3)
+            continue
 
-    response.raise_for_status()
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise TypeError("Open-Meteo response payload must be a JSON object.")
+        return payload
 
-    return response.json()
+    if last_exc is not None:
+        raise last_exc
+    raise ValueError("Open-Meteo request failed without response.")
 
 
 if __name__ == "__main__":

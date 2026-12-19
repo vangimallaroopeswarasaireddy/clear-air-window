@@ -5,9 +5,11 @@ import { useApiResource, type ApiResourceState } from "./useApiResource";
 export function useGrounds(params?: {
   city?: string;
   includeInactive?: boolean;
+  enabled?: boolean;
 }): ApiResourceState<GroundListResponse> {
   const city = params?.city ?? "";
   const includeInactive = params?.includeInactive ?? false;
+  const enabled = params?.enabled ?? true;
 
   return useApiResource(
     (signal) =>
@@ -19,6 +21,6 @@ export function useGrounds(params?: {
         signal,
       ),
     [city, includeInactive],
-    true,
+    enabled,
   );
 }

@@ -44,13 +44,13 @@ export function StationWeightsTable({
           <table className="min-w-full divide-y divide-stone-border text-left text-xs">
             <thead className="bg-canvas font-semibold uppercase tracking-wide text-ink-500">
               <tr>
-                <th className="px-3.5 py-2.5">Station</th>
-                <th className="px-3.5 py-2.5">Type</th>
-                <th className="px-3.5 py-2.5">Distance</th>
-                <th className="px-3.5 py-2.5">PM2.5</th>
-                <th className="px-3.5 py-2.5">Weight Share</th>
-                <th className="px-3.5 py-2.5">Freshness</th>
-                <th className="px-3.5 py-2.5">Observed / Ingested</th>
+                <th scope="col" className="px-3.5 py-2.5">Station</th>
+                <th scope="col" className="px-3.5 py-2.5">Type</th>
+                <th scope="col" className="px-3.5 py-2.5">Distance</th>
+                <th scope="col" className="px-3.5 py-2.5">PM2.5</th>
+                <th scope="col" className="px-3.5 py-2.5">Weight Share</th>
+                <th scope="col" className="px-3.5 py-2.5">Freshness</th>
+                <th scope="col" className="px-3.5 py-2.5">Observed / Ingested</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">

@@ -44,12 +44,18 @@ function formatHourAxis(iso: string): string {
 
 export function ForecastWindowChart({ windows }: ForecastWindowChartProps) {
   const chartData = useMemo<ForecastChartDatum[]>(() => {
-    return windows.hourly.map((pt) => ({
-      timeLabel: formatHourAxis(pt.targetHourUtc),
-      targetHourUtc: pt.targetHourUtc,
-      pm25: pt.pm25,
-      band: pt.indicativeCpcbBand?.band ?? "N/A",
-    }));
+    return [...windows.hourly]
+      .sort(
+        (a, b) =>
+          new Date(a.targetHourUtc).getTime() -
+          new Date(b.targetHourUtc).getTime(),
+      )
+      .map((pt) => ({
+        timeLabel: formatHourAxis(pt.targetHourUtc),
+        targetHourUtc: pt.targetHourUtc,
+        pm25: pt.pm25,
+        band: pt.indicativeCpcbBand?.band ?? "N/A",
+      }));
   }, [windows.hourly]);
 
   if (chartData.length === 0) {
@@ -70,10 +76,14 @@ export function ForecastWindowChart({ windows }: ForecastWindowChartProps) {
           </h2>
           <p className="text-xs text-ink-600">{windows.modelNotice}</p>
         </div>
-        <SourceTypeBadge sourceType="model_forecast" />
+        <SourceTypeBadge sourceType={windows.sourceType} />
       </div>
 
-      <div className="h-72 w-full sm:h-80">
+      <div
+        className="h-72 w-full sm:h-80"
+        role="img"
+        aria-label={`Area chart of hourly PM2.5 CAMS model forecast for the next ${windows.hours} hours`}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
@@ -125,7 +135,6 @@ export function ForecastWindowChart({ windows }: ForecastWindowChartProps) {
               strokeWidth={2}
               fill="#eaf2f7"
               fillOpacity={0.9}
-              connectNulls
             />
           </AreaChart>
         </ResponsiveContainer>

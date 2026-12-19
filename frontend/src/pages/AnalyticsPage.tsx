@@ -58,6 +58,8 @@ export function AnalyticsPage() {
         setInvalidGroundNotice(
           `Ground "${selectedGroundId}" was not found. Showing ${first.name} instead.`,
         );
+      } else {
+        setInvalidGroundNotice(null);
       }
       const next = new URLSearchParams(searchParams);
       next.set("groundId", first.groundId);
@@ -257,9 +259,14 @@ export function AnalyticsPage() {
               onRetry={historyQuery.refetch}
             />
           )}
-          {historyQuery.data && (
-            <HistoryTrendChart history={historyQuery.data} />
-          )}
+          {historyQuery.data &&
+            (historyQuery.loading ||
+            historyQuery.data.groundId !== selectedGroundId ||
+            historyQuery.data.hours !== historyHours ? (
+              <LoadingCard message="Updating observation history..." />
+            ) : (
+              <HistoryTrendChart history={historyQuery.data} />
+            ))}
 
           {windowsQuery.loading && !windowsQuery.data && (
             <LoadingCard message="Loading Open-Meteo CAMS forecast windows..." />
@@ -271,13 +278,22 @@ export function AnalyticsPage() {
               onRetry={windowsQuery.refetch}
             />
           )}
-          {windowsQuery.data && (
-            <ForecastWindowChart windows={windowsQuery.data} />
-          )}
+          {windowsQuery.data &&
+            (windowsQuery.loading ||
+            windowsQuery.data.groundId !== selectedGroundId ||
+            windowsQuery.data.hours !== forecastHours ? (
+              <LoadingCard message="Updating CAMS forecast windows..." />
+            ) : (
+              <ForecastWindowChart windows={windowsQuery.data} />
+            ))}
 
           <GroundComparisonChart grounds={grounds} />
 
-          {historyQuery.data?.hasRealHistory && recentHistoryRows.length > 0 && (
+          {!historyQuery.loading &&
+            historyQuery.data?.groundId === selectedGroundId &&
+            historyQuery.data?.hours === historyHours &&
+            historyQuery.data?.hasRealHistory &&
+            recentHistoryRows.length > 0 && (
               <section className="rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
                 <h2 className="font-display text-sm font-bold text-ink-900">
                   Observation History Records ({recentHistoryRows.length})
@@ -295,12 +311,12 @@ export function AnalyticsPage() {
                   <table className="min-w-full divide-y divide-stone-border text-left text-xs">
                     <thead className="bg-surface-muted/70 font-semibold uppercase tracking-wide text-ink-600">
                       <tr>
-                        <th className="px-3 py-2.5">Station</th>
-                        <th className="px-3 py-2.5">Observed (IST)</th>
-                        <th className="px-3 py-2.5">Ingested (IST)</th>
-                        <th className="px-3 py-2.5">PM2.5</th>
-                        <th className="px-3 py-2.5">PM10</th>
-                        <th className="px-3 py-2.5">Flags</th>
+                        <th scope="col" className="px-3 py-2.5">Station</th>
+                        <th scope="col" className="px-3 py-2.5">Observed (IST)</th>
+                        <th scope="col" className="px-3 py-2.5">Ingested (IST)</th>
+                        <th scope="col" className="px-3 py-2.5">PM2.5</th>
+                        <th scope="col" className="px-3 py-2.5">PM10</th>
+                        <th scope="col" className="px-3 py-2.5">Flags</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">

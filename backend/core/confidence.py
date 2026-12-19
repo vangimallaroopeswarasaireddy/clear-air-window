@@ -231,9 +231,12 @@ def weighted_pm25(stations: Sequence[AgedStation]) -> tuple[float | None, dict[s
     for station in stations:
         if not station.is_current or station.reading.pm25 is None:
             continue
+        station_id = station.reading.stationId
+        if station_id in weights:
+            raise ValueError(f"Duplicate stationId in readings: {station_id}")
         distance = station.reading.distanceKm + config.WEIGHT_DISTANCE_OFFSET_KM
         weight = math.exp(-station.age_min / config.WEIGHT_AGE_DECAY_MIN) / distance**2
-        weights[station.reading.stationId] = weight
+        weights[station_id] = weight
         total += weight * station.reading.pm25
     weight_sum = sum(weights.values())
     if weight_sum == 0:

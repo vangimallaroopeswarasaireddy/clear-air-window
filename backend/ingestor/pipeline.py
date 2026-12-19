@@ -138,12 +138,13 @@ def station_metadata(station, cached=None):
 
 def _cache_current(meta, now):
     stamp = meta.get("sensorMapUpdatedAtUtc")
-
-    return bool(
-        meta.get("sensorMap")
-        and stamp
-        and timedelta(0) <= now - parse_utc(stamp) < timedelta(hours=SENSOR_CACHE_HOURS)
-    )
+    if not (meta.get("sensorMap") and stamp):
+        return False
+    try:
+        parsed = parse_utc(stamp)
+    except (ValueError, TypeError, AttributeError):
+        return False
+    return timedelta(0) <= now - parsed < timedelta(hours=SENSOR_CACHE_HOURS)
 
 
 def cached_station_metadata(
@@ -160,15 +161,21 @@ def cached_station_metadata(
     meta = station_metadata(station, cached)
 
     now = utc_now()
+    refreshed = False
 
     if not _cache_current(meta, now):
         inline = sensor_map(station.get("sensors") or [])
+        fetched = inline or sensor_map(call(station["id"]))
+        if fetched:
+            meta["sensorMap"] = fetched
+            meta["sensorMapUpdatedAtUtc"] = iso_utc(now)
+            refreshed = True
+        elif not meta.get("sensorMap"):
+            meta["sensorMap"] = {}
+            refreshed = True
 
-        meta["sensorMap"] = inline or sensor_map(call(station["id"]))
-
-        meta["sensorMapUpdatedAtUtc"] = iso_utc(now)
-
-    repo.save_station_meta(station_id, meta)
+    if refreshed or cached is None:
+        repo.save_station_meta(station_id, meta)
 
     return meta
 
@@ -214,7 +221,10 @@ def normalize_station(
         if value is None:
             continue
 
-        timestamp = (measurement.get("datetime") or {}).get("utc")
+        raw_datetime = measurement.get("datetime")
+        if not isinstance(raw_datetime, dict):
+            continue
+        timestamp = raw_datetime.get("utc")
 
         try:
             observed = parse_utc(timestamp)
@@ -282,7 +292,7 @@ def normalize_forecast(
             longitude,
         )
 
-    if data.get("utc_offset_seconds", 0) != 0:
+    if data.get("utc_offset_seconds") != 0:
         raise ValueError("Expected UTC forecast times.")
 
     hourly = data["hourly"]
@@ -356,6 +366,7 @@ def nearby_candidates(ground, stations):
             )
 
         except (
+            AttributeError,
             ValueError,
             KeyError,
             TypeError,

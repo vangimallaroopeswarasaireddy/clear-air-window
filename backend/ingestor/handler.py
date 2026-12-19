@@ -79,7 +79,7 @@ def _lease(repo, now):
             Item={
                 "PK": "SYSTEM#INGEST",
                 "SK": "LOCK#INGESTION",
-                "leaseUntil": epoch + 70,
+                "leaseUntil": epoch + 50,
                 "ttl": epoch + 86400,
             },
             ConditionExpression=Attr("leaseUntil").not_exists()
@@ -186,6 +186,7 @@ def handler(event, context):
         ClientError,
         httpx.HTTPError,
         OpenMeteoRateLimitError,
+        AttributeError,
         ValueError,
         KeyError,
         TypeError,
@@ -205,8 +206,8 @@ def handler(event, context):
         )
         generation = uuid4().hex
         candidates = nearby_candidates(ground, stations)
-        # Publish real discovered station metadata and bindings before polling measurements.
-        # A later timeout or 429 then leaves the known stations visible to the API.
+        # Publish real discovered station metadata and generation-scoped bindings
+        # before flipping BINDINGS#CURRENT so partial runs never wipe active links.
         for distance, station in candidates:
             ensure_time(17)
             sid = str(station["id"])
@@ -214,7 +215,7 @@ def handler(event, context):
             repo.save_station_meta(sid, meta)
             repo.put_item(
                 pk,
-                f"NEARBY#{distance:06.2f}#{sid}",
+                f"NEARBY#{generation}#{distance:06.2f}#{sid}",
                 {
                     "stationId": sid,
                     "distanceKm": distance,
@@ -237,23 +238,46 @@ def handler(event, context):
         for _, station in candidates:
             ensure_time(17)
             sid = str(station["id"])
-            meta = cached_station_metadata(
-                repo,
-                station,
-                call=lambda location_id: openaq_call(get_station_sensors, location_id),
-            )
-            live = openaq_call(get_latest_measurements, station["id"])
-            aq["stationsPolled"] += 1
-            if any(str(m.get("sensorsId")) not in meta["sensorMap"] for m in live):
-                meta["sensorMap"] = sensor_map(
-                    openaq_call(get_station_sensors, station["id"])
+            try:
+                meta = cached_station_metadata(
+                    repo,
+                    station,
+                    call=lambda location_id: openaq_call(
+                        get_station_sensors, location_id
+                    ),
                 )
-                meta["sensorMapUpdatedAtUtc"] = iso_utc(utc_now())
-                repo.save_station_meta(sid, meta)
-            for row in normalize_station(meta, meta["sensorMap"], live):
-                ensure_time(12)
-                inserted = repo.store_observation(row)
-                aq["recordsWritten" if inserted else "duplicatesSkipped"] += 1
+                live = openaq_call(get_latest_measurements, station["id"])
+                if not isinstance(live, list):
+                    raise TypeError("OpenAQ measurements payload must be a list.")
+                aq["stationsPolled"] += 1
+                if any(
+                    isinstance(m, dict)
+                    and str(m.get("sensorsId")) not in meta["sensorMap"]
+                    for m in live
+                ):
+                    refreshed_map = sensor_map(
+                        openaq_call(get_station_sensors, station["id"])
+                    )
+                    if refreshed_map:
+                        meta["sensorMap"] = refreshed_map
+                        meta["sensorMapUpdatedAtUtc"] = iso_utc(utc_now())
+                        repo.save_station_meta(sid, meta)
+                for row in normalize_station(meta, meta["sensorMap"], live):
+                    ensure_time(12)
+                    inserted = repo.store_observation(row)
+                    aq["recordsWritten" if inserted else "duplicatesSkipped"] += 1
+            except (OpenAQRateLimitError, BudgetExhausted):
+                raise
+            except (
+                BotoCoreError,
+                ClientError,
+                httpx.HTTPError,
+                AttributeError,
+                ValueError,
+                KeyError,
+                TypeError,
+            ) as exc:
+                _error(aq, exc, http=isinstance(exc, httpx.HTTPError))
     except OpenAQRateLimitError as exc:
         _error(aq, exc, http=True)
     except (
@@ -261,7 +285,7 @@ def handler(event, context):
         BotoCoreError,
         ClientError,
         httpx.HTTPError,
-        OpenMeteoRateLimitError,
+        AttributeError,
         ValueError,
         KeyError,
         TypeError,
@@ -269,7 +293,7 @@ def handler(event, context):
         _error(
             aq,
             exc,
-            http=isinstance(exc, (httpx.HTTPError, OpenMeteoRateLimitError)),
+            http=isinstance(exc, httpx.HTTPError),
         )
 
     try:
@@ -279,8 +303,7 @@ def handler(event, context):
         BudgetExhausted,
         BotoCoreError,
         ClientError,
-        httpx.HTTPError,
-        OpenMeteoRateLimitError,
+        AttributeError,
         ValueError,
         KeyError,
         TypeError,

@@ -61,7 +61,8 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
     [history.points],
   );
 
-  // Extract distinct stations so multiple stations are never merged into a single sawtooth line
+  // Extract distinct stations; track which ones report finite PM2.5 so
+  // multi-station PM2.5 view never renders blank series for PM10-only stations.
   const stations = useMemo<StationSeriesMeta[]>(() => {
     const map = new Map<string, string>();
     for (const pt of validPoints) {
@@ -76,6 +77,16 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
       color: STATION_COLORS[idx % STATION_COLORS.length] ?? "#174035",
     }));
   }, [validPoints]);
+
+  const pm25Stations = useMemo<StationSeriesMeta[]>(() => {
+    const ids = new Set<string>();
+    for (const pt of validPoints) {
+      if (pt.pm25 !== null && Number.isFinite(pt.pm25)) {
+        ids.add(pt.stationId);
+      }
+    }
+    return stations.filter((s) => ids.has(s.stationId));
+  }, [stations, validPoints]);
 
   const effectiveStationId =
     selectedStationId !== "ALL" &&
@@ -108,15 +119,12 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
       }));
   }, [validPoints, effectiveStationId, singleStationMode]);
 
-  // Multi-station view: group by observedAtUtc with one separate PM2.5 series per station
+  // Multi-station view: group by epoch ms with one separate PM2.5 series per station
   const multiStationData = useMemo(() => {
     if (singleStationMode) {
       return [];
     }
-    const byTime = new Map<
-      string,
-      Record<string, string | number | null>
-    >();
+    const byTime = new Map<number, Record<string, string | number | null>>();
 
     const sorted = [...validPoints].sort(
       (a, b) =>
@@ -125,10 +133,13 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
     );
 
     for (const pt of sorted) {
-      if (pt.pm25 === null) {
+      if (pt.pm25 === null || !Number.isFinite(pt.pm25)) {
         continue;
       }
-      const key = pt.observedAtUtc;
+      const key = new Date(pt.observedAtUtc).getTime();
+      if (Number.isNaN(key)) {
+        continue;
+      }
       let row = byTime.get(key);
       if (!row) {
         row = {
@@ -228,98 +239,107 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
         </div>
       )}
 
-      <div className="h-72 w-full sm:h-80">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            key={singleStationMode ? effectiveStationId : "all-stations"}
-            data={activeData}
-            margin={{ top: 10, right: 16, left: 10, bottom: 8 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="#e0ddd4" />
-            <XAxis
-              dataKey="timeLabel"
-              tick={{ fontSize: 11, fill: "#4a5652" }}
-              minTickGap={28}
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: "#4a5652" }}
-              width={52}
-              label={{
-                value: "µg/m³",
-                angle: -90,
-                position: "insideLeft",
-                offset: 0,
-                fontSize: 11,
-                fill: "#57635e",
-              }}
-            />
-            <Tooltip
-              contentStyle={{
-                borderRadius: "0.75rem",
-                borderColor: "#cbc6ba",
-                backgroundColor: "#ffffff",
-                fontSize: "12px",
-              }}
-              labelFormatter={(_label, payload) => {
-                const row = payload?.[0]?.payload as
-                  | { observedAtUtc?: string; stationLabel?: string }
-                  | undefined;
-                if (!row?.observedAtUtc) {
-                  return "";
-                }
-                return row.stationLabel
-                  ? `${row.stationLabel} · Obs: ${formatIstDateTime(row.observedAtUtc)}`
-                  : `Observed: ${formatIstDateTime(row.observedAtUtc)}`;
-              }}
-              formatter={(value: number | string, name: string) => [
-                typeof value === "number" ? `${value.toFixed(1)} µg/m³` : value,
-                name,
-              ]}
-            />
-            <Legend wrapperStyle={{ fontSize: "11px" }} />
+      {!singleStationMode && pm25Stations.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-stone-strong bg-canvas/75 p-4 text-xs text-ink-600">
+          Multiple stations reported PM10-only readings (no finite PM2.5 values)
+          in this window. Select an individual station pill above to inspect its
+          PM10 trend.
+        </div>
+      ) : (
+        <div
+          className="h-72 w-full sm:h-80"
+          role="img"
+          aria-label={`Line chart of real ingested particulate trend over the last ${history.hours} hours`}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              key={singleStationMode ? effectiveStationId : "all-stations"}
+              data={activeData}
+              margin={{ top: 10, right: 16, left: 10, bottom: 8 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0ddd4" />
+              <XAxis
+                dataKey="timeLabel"
+                tick={{ fontSize: 11, fill: "#4a5652" }}
+                minTickGap={28}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: "#4a5652" }}
+                width={52}
+                label={{
+                  value: "µg/m³",
+                  angle: -90,
+                  position: "insideLeft",
+                  offset: 0,
+                  fontSize: 11,
+                  fill: "#57635e",
+                }}
+              />
+              <Tooltip
+                contentStyle={{
+                  borderRadius: "0.75rem",
+                  borderColor: "#cbc6ba",
+                  backgroundColor: "#ffffff",
+                  fontSize: "12px",
+                }}
+                labelFormatter={(_label, payload) => {
+                  const row = payload?.[0]?.payload as
+                    | { observedAtUtc?: string; stationLabel?: string }
+                    | undefined;
+                  if (!row?.observedAtUtc) {
+                    return "";
+                  }
+                  return row.stationLabel
+                    ? `${row.stationLabel} · Obs: ${formatIstDateTime(row.observedAtUtc)}`
+                    : `Observed: ${formatIstDateTime(row.observedAtUtc)}`;
+                }}
+                formatter={(value: number | string, name: string) => [
+                  typeof value === "number" ? `${value.toFixed(1)} µg/m³` : value,
+                  name,
+                ]}
+              />
+              <Legend wrapperStyle={{ fontSize: "11px" }} />
 
-            {singleStationMode && (
-              <Line
-                type="monotone"
-                dataKey="pm25"
-                name="PM2.5 (µg/m³)"
-                stroke="#174035"
-                strokeWidth={2.5}
-                dot={{ r: 3 }}
-                activeDot={{ r: 5 }}
-                connectNulls
-              />
-            )}
-            {singleStationMode && hasSinglePm10 && (
-              <Line
-                type="monotone"
-                dataKey="pm10"
-                name="PM10 (µg/m³)"
-                stroke="#245b7a"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={{ r: 2.5 }}
-                activeDot={{ r: 4 }}
-                connectNulls
-              />
-            )}
-            {!singleStationMode &&
-              stations.map((st) => (
+              {singleStationMode && (
                 <Line
-                  key={st.stationId}
                   type="monotone"
-                  dataKey={st.dataKey}
-                  name={st.label}
-                  stroke={st.color}
-                  strokeWidth={2.2}
+                  dataKey="pm25"
+                  name="PM2.5 (µg/m³)"
+                  stroke="#174035"
+                  strokeWidth={2.5}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
-                  connectNulls
                 />
-              ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+              )}
+              {singleStationMode && hasSinglePm10 && (
+                <Line
+                  type="monotone"
+                  dataKey="pm10"
+                  name="PM10 (µg/m³)"
+                  stroke="#245b7a"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  dot={{ r: 2.5 }}
+                  activeDot={{ r: 4 }}
+                />
+              )}
+              {!singleStationMode &&
+                pm25Stations.map((st) => (
+                  <Line
+                    key={st.stationId}
+                    type="monotone"
+                    dataKey={st.dataKey}
+                    name={st.label}
+                    stroke={st.color}
+                    strokeWidth={2.2}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
+                ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }

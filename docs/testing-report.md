@@ -1,17 +1,23 @@
 # Testing Report
 
-**Owner:** Sahithi · **Last run:** 18 December 2026 · **Status:** local tests pass, and the live API and website work in `ap-southeast-2`. Colour contrast has not been checked.
+**Owner:** Sahithi · **Last updated:** 19 December 2026 (post-audit local run on `main` `c2032ea` + uncommitted audit fixes) · **Status:** local backend (`134` passed) and frontend (`7` passed, lint/tsc/build green) pass, and PR #22 (`c2032ea`) is live in `ap-southeast-2`. Colour contrast has not been checked.
 
 ## Result
 
 | Check | Result |
 | :--- | :--- |
-| `python -m pytest` (whole repository) | 121 passed |
+| `.venv\Scripts\python.exe -m pytest -q` (whole repository) | **134 passed**, 2 warnings (`1.43s`) |
 | Scoring and edge-case tests only, offline | 102 passed |
 | Ingestor outage and duplicate tests, offline | 10 passed |
+| API contract tests | 9 passed |
+| Audit regression tests (`tests/test_audit_regressions.py`) | 13 passed |
 | `ruff check backend tests` | All checks passed |
+| `export_openapi.py --check` (Python 3.12) | OpenAPI spec up to date |
+| Frontend `npm test` (`scripts/run-tests.mjs`) | **7 passed**, 0 failed |
+| Frontend `npm run lint` / `npx tsc --noEmit` / `npm run build` | Passed (0 errors; 14 routes + `404.html`) |
+| Frontend `npm audit --omit=dev` | `found 0 vulnerabilities` |
 
-Run on Windows 11 with Python 3.13. GitHub Actions runs the same checks on Python 3.12.
+Post-audit run executed on Windows 11 with `.venv` Python `3.12.10` and Node `v20.19.5`. GitHub Actions runs Python `3.12` and Node `22`.
 
 **Known local difference:** on Python 3.13, `export_openapi.py --check` reports `docs/openapi.yaml` as out of date. The only difference is the standard wording for error 422 ("Unprocessable Content" instead of "Unprocessable Entity"). Use Python 3.12 for this check.
 
@@ -39,7 +45,7 @@ Readings were 85 to 175 minutes old, because OpenAQ publishes them about 1 to 2 
 | :--- | :--- |
 | Pages | Home, dashboard, comparison, map, analytics, recommendations, methodology, admin and about all load |
 | Console | No errors |
-| Phone (390 px) | No sideways scrolling. On the map page, the *Focus Ground* dropdown is cut off on the right |
+| Phone (390 px) | No sideways scrolling. Historical note: on `ab3da63`, the map *Focus Ground* dropdown was cut off on the right (fixed later in PR #20; not re-measured on `c2032ea` in this file). |
 | Simulator | Clicking one station's button changes the result, and `SIMULATION ACTIVE — STORED DATA UNCHANGED` is shown |
 | Wording | No page calls a ground or time slot safe or healthy |
 
@@ -108,6 +114,7 @@ Both follow the current README rules. All scoring numbers are in `backend/core/c
 
 ```powershell
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-python -m pytest -v
-ruff check backend tests
+.venv\Scripts\python.exe -m pytest -v
+.venv\Scripts\python.exe -m ruff check backend tests
+cd frontend; npm test; npm run lint; npx tsc --noEmit; npm run build
 ```

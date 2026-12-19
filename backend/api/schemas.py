@@ -6,7 +6,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StrictModel(BaseModel):
@@ -175,6 +175,15 @@ class GroundUpdateRequest(StrictRequestModel):
         if value is not None and not value.strip():
             raise ValueError("Field cannot be empty or whitespace only.")
         return value
+
+    @model_validator(mode="after")
+    def _require_at_least_one_field(self) -> GroundUpdateRequest:
+        if all(
+            getattr(self, field) is None
+            for field in ("name", "city", "lat", "lon", "surface", "maxRadiusKm", "active")
+        ):
+            raise ValueError("At least one field must be provided for update.")
+        return self
 
 
 class GroundSnapshotSummary(StrictModel):

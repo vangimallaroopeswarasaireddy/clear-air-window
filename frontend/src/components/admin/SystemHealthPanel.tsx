@@ -92,7 +92,12 @@ export function SystemHealthPanel({
             {formatStorageBackend(health.storageBackend)}
           </p>
           <p className="mt-0.5 text-[11px] text-ink-600">
-            DynamoDB reachable: {health.dynamodbReachable ? "Yes" : "No"}
+            DynamoDB reachable:{" "}
+            {health.storageBackend === "inmemory"
+              ? "N/A (in-memory)"
+              : health.dynamodbReachable
+                ? "Yes"
+                : "No"}
           </p>
         </div>
 
