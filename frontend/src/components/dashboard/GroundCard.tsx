@@ -14,8 +14,8 @@ import {
   formatIstDateTime,
   formatIstTimeRange,
   formatPm25,
-  formatRelativeAge,
 } from "../../lib/format";
+import { describeObservationTimestamp } from "../../lib/freshness";
 import { ConfidenceBadge } from "../common/ConfidenceBadge";
 import { CpcbBandBadge } from "../common/CpcbBandBadge";
 import { FreshnessBadge } from "../common/FreshnessBadge";
@@ -34,6 +34,12 @@ export function GroundCard({
   comparePartnerId,
 }: GroundCardProps) {
   const snapshot = ground.latestSnapshot;
+  const timestampInfo = snapshot
+    ? describeObservationTimestamp({
+        sourceType: snapshot.sourceType,
+        observedAtUtc: snapshot.observedAtUtc,
+      })
+    : null;
   const bestSlot = windowsEntry?.data?.rankedSlots?.[0] ?? null;
 
   const compareHref = comparePartnerId
@@ -107,7 +113,11 @@ export function GroundCard({
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <FreshnessBadge tier={snapshot.freshnessTier} />
+                <FreshnessBadge
+                  tier={snapshot.freshnessTier}
+                  sourceType={snapshot.sourceType}
+                  observedAtUtc={snapshot.observedAtUtc}
+                />
                 <SourceTypeBadge sourceType={snapshot.sourceType} />
               </div>
             </div>
@@ -119,17 +129,16 @@ export function GroundCard({
           </div>
         )}
 
-        {/* Separate Observed vs Ingested Timestamps */}
-        {snapshot && (
+        {/* Separate Observation / Model Valid Hour vs Ingested Timestamps */}
+        {snapshot && timestampInfo && (
           <div className="space-y-1 rounded-lg border border-stone-border/70 bg-surface-muted/45 px-3 py-2 text-xs text-ink-600">
             <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="inline-flex items-center gap-1 font-medium text-ink-700">
                 <Clock className="h-3.5 w-3.5 text-ink-500" aria-hidden="true" />
-                Observed:
+                {timestampInfo.timestampLabel}:
               </span>
               <span className="font-mono text-[11px] text-ink-900 tabular-nums">
-                {formatIstDateTime(snapshot.observedAtUtc)} (
-                {formatRelativeAge(snapshot.observedAtUtc)})
+                {timestampInfo.formattedTimestamp}
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-ink-500">
@@ -138,6 +147,11 @@ export function GroundCard({
                 {formatIstDateTime(snapshot.ingestedAtUtc)}
               </span>
             </div>
+            {timestampInfo.provenanceNote && (
+              <p className="pt-0.5 text-[11px] leading-snug text-ink-600">
+                {timestampInfo.provenanceNote}
+              </p>
+            )}
           </div>
         )}
 

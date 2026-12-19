@@ -10,11 +10,8 @@ import {
   Wind,
 } from "lucide-react";
 import type { GroundItem } from "../../types/api";
-import {
-  formatDistanceKm,
-  formatPm25,
-  formatRelativeAge,
-} from "../../lib/format";
+import { formatDistanceKm, formatPm25 } from "../../lib/format";
+import { describeObservationTimestamp } from "../../lib/freshness";
 import { ConfidenceBadge } from "../common/ConfidenceBadge";
 
 interface AtmosphericWindowVisualProps {
@@ -197,6 +194,12 @@ export function AtmosphericWindowVisual({
       <div className="mt-4 divide-y divide-stone-border rounded-lg border border-stone-border bg-surface">
         {grounds.slice(0, 4).map((ground) => {
           const snap = ground.latestSnapshot;
+          const timestampInfo = snap
+            ? describeObservationTimestamp({
+                sourceType: snap.sourceType,
+                observedAtUtc: snap.observedAtUtc,
+              })
+            : null;
           return (
             <Link
               key={ground.groundId}
@@ -218,7 +221,7 @@ export function AtmosphericWindowVisual({
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">
-                        {formatRelativeAge(snap.observedAtUtc)}
+                        {timestampInfo?.compactSummary ?? "Unavailable"}
                       </span>
                     </>
                   )}

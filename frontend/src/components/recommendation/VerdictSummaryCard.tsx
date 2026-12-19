@@ -72,7 +72,13 @@ export function VerdictSummaryCard({
               />
               Recommended Activity Window
             </span>
-            <SourceTypeBadge sourceType="model_forecast" />
+            <SourceTypeBadge
+              sourceType={
+                recommendedSlot || recommendation.windowStartUtc
+                  ? "model_forecast"
+                  : "unavailable"
+              }
+            />
           </div>
 
           {recommendedSlot ? (

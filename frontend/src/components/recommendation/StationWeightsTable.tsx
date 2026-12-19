@@ -95,7 +95,11 @@ export function StationWeightsTable({
                   </td>
                   <td className="px-3.5 py-2.5 whitespace-nowrap">
                     <div className="space-y-1">
-                      <FreshnessBadge tier={st.status} />
+                      <FreshnessBadge
+                        tier={st.status}
+                        sourceType="ground_station"
+                        observedAtUtc={st.observedAtUtc}
+                      />
                       <p className="font-mono text-[11px] text-ink-500 tabular-nums">
                         Age: {formatAgeMinutes(st.ageMins)}
                       </p>

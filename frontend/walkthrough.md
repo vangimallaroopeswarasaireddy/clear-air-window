@@ -946,3 +946,23 @@ Copied SPA entry HTML for 14 routes + 404.html into dist/.
   - `Analytics` & `Recommendations`: Rendered all 4 Recharts charts, 50-row history table, factor bars, station weights, ranked 2h slots, and audit trail cleanly with `0` console errors.
   - `Admin` (`/admin`): `/v1/health` fetched live (uncached); submitting `wrong-test-key` returned HTTP 403 (`ADMIN_KEY_INVALID`) and kept Ground CRUD locked.
 - **Mobile (`390×844`):** Verified `/dashboard` and `/map` with `0` horizontal overflow (`html`/`body`/`main` width `375.2px <= 390px`).
+
+---
+
+## Priority Bug Fixes — CAW-001 (Model Fallback Freshness) & CAW-002 (Cache Invalidation Race)
+
+### 1. Summary
+- **CAW-001 (Incorrect observation freshness for model fallback):** Added a shared source-aware module (`frontend/src/lib/freshness.ts`) and wired it across Dashboard (`GroundCard.tsx`, `OverviewStats.tsx`), Comparison (`ComparisonColumn.tsx`), Recommendations (`RecommendationPage.tsx`, `StationWeightsTable.tsx`, `VerdictSummaryCard.tsx`), Map (`CampusAirMap.tsx`, `MapPage.tsx`), Analytics (`ForecastWindowChart.tsx`, `GroundComparisonChart.tsx`), and Homepage (`LivePlatformPreview.tsx`, `AtmosphericWindowVisual.tsx`) plus `FreshnessBadge.tsx`. Genuine physical station observations preserve exact freshness tiers (`Very Fresh (≤30m)` through `Expired (>6h)`), while `model_fallback` and `model_forecast` records never render as fresh local station measurements or `"Observed:"` times (including future valid forecast hours), missing/unavailable timestamps render distinct labels, and Dashboard `Fresh Station Readings (≤ 60m)` counts only timestamped `ground_station` snapshots.
+- **CAW-002 (API cache invalidation race):** Added monotonic generation tracking (`cacheGeneration`, `globalInvalidationGen`, `prefixInvalidations`, `keyInvalidationGen`) and in-flight eviction in `frontend/src/lib/cache.ts`, plus per-caller `AbortSignal` racing (`raceWithAbortSignal`) in `frontend/src/lib/api.ts`. Pre-invalidation in-flight GET responses can no longer repopulate the cache or overwrite newer post-invalidation/`forceRefresh` entries, post-invalidation GET callers never attach to stale pre-invalidation promises, concurrent GET deduplication and TTL expiration are preserved, failed mutations leave valid cache untouched, and aborted callers reject promptly with `AbortError` without cancelling sibling subscribers.
+
+### 2. Files Created & Modified
+- **Created:** `frontend/src/lib/freshness.ts`
+- **Modified:** `frontend/src/components/common/FreshnessBadge.tsx`, `frontend/src/components/dashboard/GroundCard.tsx`, `frontend/src/components/dashboard/OverviewStats.tsx`, `frontend/src/components/comparison/ComparisonColumn.tsx`, `frontend/src/pages/RecommendationPage.tsx`, `frontend/src/components/recommendation/StationWeightsTable.tsx`, `frontend/src/components/recommendation/VerdictSummaryCard.tsx`, `frontend/src/components/maps/CampusAirMap.tsx`, `frontend/src/pages/MapPage.tsx`, `frontend/src/components/charts/ForecastWindowChart.tsx`, `frontend/src/components/charts/GroundComparisonChart.tsx`, `frontend/src/components/home/LivePlatformPreview.tsx`, `frontend/src/components/home/AtmosphericWindowVisual.tsx`, `frontend/src/lib/cache.ts`, `frontend/src/lib/api.ts`, `frontend/scripts/regressions.test.ts`, `frontend/walkthrough.md`
+
+### 3. Commands Executed & Actual Outputs
+- `Set-Location frontend; npm.cmd test; npm.cmd run lint; npx.cmd --no-install tsc --noEmit; npm.cmd run build`:
+  - `npm test` (`node scripts/run-tests.mjs`): **`21` passed, `0` failed** (`337.17 ms`, covering `6` new CAW-001 regression tests and `8` new CAW-002 regression tests alongside the `7` existing tests).
+  - `npm run lint` (`eslint .`): **0 errors, 0 warnings** (exit `0`).
+  - `npx --no-install tsc --noEmit`: **0 errors** (exit `0`).
+  - `npm run build`: **✓ built in `6.29s`**, `Copied SPA entry HTML for 14 routes + 404.html into dist/.` (exit `0`).
+- Local machine note: Python (`ruff`, `pytest`) and AWS SAM CLI (`sam validate`, `sam build`) are not installed on this local frontend machine; zero `backend/` or `infra/` files were modified. No AWS resources were modified, and no commit or push was executed.

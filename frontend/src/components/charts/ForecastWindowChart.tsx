@@ -121,7 +121,7 @@ export function ForecastWindowChart({ windows }: ForecastWindowChartProps) {
                 if (!row) {
                   return "";
                 }
-                return `${formatIstDateTime(row.targetHourUtc)} · Indicative CPCB: ${row.band}`;
+                return `Forecast valid: ${formatIstDateTime(row.targetHourUtc)} · Indicative CPCB: ${row.band}`;
               }}
               formatter={(value: number | string) => [
                 typeof value === "number" ? `${value.toFixed(1)} µg/m³` : value,

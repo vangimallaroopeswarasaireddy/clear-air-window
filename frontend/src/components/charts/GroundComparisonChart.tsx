@@ -9,6 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import type { GroundItem } from "../../types/api";
+import { describeSourceShortLabel } from "../../lib/freshness";
 import { EmptyStateCard } from "../common/StateCard";
 
 interface GroundComparisonChartProps {
@@ -34,6 +35,9 @@ export function GroundComparisonChart({ grounds }: GroundComparisonChartProps) {
         .map((g) => ({
           name: shortenGroundLabel(g.name),
           fullName: `${g.name} (${g.city})`,
+          sourceLabel: g.latestSnapshot
+            ? describeSourceShortLabel(g.latestSnapshot.sourceType)
+            : "Source Unavailable",
           pm25: g.latestSnapshot?.estimatedPm25 ?? 0,
         })),
     [grounds],
@@ -118,10 +122,17 @@ export function GroundComparisonChart({ grounds }: GroundComparisonChartProps) {
                     backgroundColor: "#ffffff",
                     fontSize: "12px",
                   }}
-                  labelFormatter={(_label, payload) =>
-                    (payload?.[0]?.payload as { fullName?: string } | undefined)
-                      ?.fullName ?? ""
-                  }
+                  labelFormatter={(_label, payload) => {
+                    const row = payload?.[0]?.payload as
+                      | { fullName?: string; sourceLabel?: string }
+                      | undefined;
+                    if (!row?.fullName) {
+                      return "";
+                    }
+                    return row.sourceLabel
+                      ? `${row.fullName} · ${row.sourceLabel}`
+                      : row.fullName;
+                  }}
                   formatter={(value: number | string) => [
                     typeof value === "number"
                       ? `${value.toFixed(1)} µg/m³`

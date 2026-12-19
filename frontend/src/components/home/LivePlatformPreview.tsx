@@ -7,11 +7,8 @@ import {
   MapPin,
 } from "lucide-react";
 import type { GroundItem } from "../../types/api";
-import {
-  formatDistanceKm,
-  formatPm25,
-  formatRelativeAge,
-} from "../../lib/format";
+import { formatDistanceKm, formatPm25 } from "../../lib/format";
+import { describeObservationTimestamp } from "../../lib/freshness";
 import { ConfidenceBadge } from "../common/ConfidenceBadge";
 import { CpcbBandBadge } from "../common/CpcbBandBadge";
 import { FreshnessBadge } from "../common/FreshnessBadge";
@@ -68,6 +65,12 @@ export function LivePlatformPreview({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {previewGrounds.map((ground) => {
             const snap = ground.latestSnapshot;
+            const timestampInfo = snap
+              ? describeObservationTimestamp({
+                  sourceType: snap.sourceType,
+                  observedAtUtc: snap.observedAtUtc,
+                })
+              : null;
             return (
               <article
                 key={ground.groundId}
@@ -127,14 +130,18 @@ export function LivePlatformPreview({
                               className="h-3.5 w-3.5 text-ink-500"
                               aria-hidden="true"
                             />
-                            Observed
+                            {timestampInfo?.timestampLabel ?? "Observed"}
                           </span>
                           <span className="font-mono text-ink-900 tabular-nums">
-                            {formatRelativeAge(snap.observedAtUtc)}
+                            {timestampInfo?.compactSummary ?? "Unavailable"}
                           </span>
                         </div>
                         <div className="flex flex-wrap gap-1.5 pt-1">
-                          <FreshnessBadge tier={snap.freshnessTier} />
+                          <FreshnessBadge
+                            tier={snap.freshnessTier}
+                            sourceType={snap.sourceType}
+                            observedAtUtc={snap.observedAtUtc}
+                          />
                           <SourceTypeBadge sourceType={snap.sourceType} />
                         </div>
                       </div>
