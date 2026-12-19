@@ -74,7 +74,7 @@ def rank_practice_slots(
             durationHrs=slot_length_hrs,
             meanPm25=round(mean, 1),
             maxPm25=round(peak, 1),
-            indicativeCpcbBand=pm25_band(mean),
+            indicativeCpcbBand=pm25_band(round(mean, 1)),
             verdict=verdict,
             verdictLabel=VERDICT_LABELS[verdict],
             rank=rank,

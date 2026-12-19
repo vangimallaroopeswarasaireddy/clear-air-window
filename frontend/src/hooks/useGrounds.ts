@@ -5,9 +5,11 @@ import { useApiResource, type ApiResourceState } from "./useApiResource";
 export function useGrounds(params?: {
   city?: string;
   includeInactive?: boolean;
+  enabled?: boolean;
 }): ApiResourceState<GroundListResponse> {
   const city = params?.city ?? "";
   const includeInactive = params?.includeInactive ?? false;
+  const enabled = params?.enabled ?? true;
   const queryParams = {
     city: city || undefined,
     includeInactive,
@@ -17,7 +19,7 @@ export function useGrounds(params?: {
     (signal, { forceRefresh }) =>
       listGrounds(queryParams, signal, { forceRefresh }),
     [city, includeInactive],
-    true,
-    { cachePath: listGroundsPath(queryParams) },
+    enabled,
+    { cachePath: enabled ? listGroundsPath(queryParams) : null },
   );
 }

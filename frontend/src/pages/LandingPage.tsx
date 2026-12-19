@@ -127,7 +127,7 @@ export function LandingPage() {
     configured,
     { cachePath: configured ? getHealthPath() : null },
   );
-  const groundsQuery = useGrounds();
+  const groundsQuery = useGrounds({ enabled: configured });
   const liveGrounds = groundsQuery.data?.grounds ?? [];
 
   return (

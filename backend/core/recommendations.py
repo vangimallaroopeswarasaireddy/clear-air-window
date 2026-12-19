@@ -32,7 +32,7 @@ def _beats(ground: GroundEvaluation, other: GroundEvaluation) -> bool:
     lead = ground.confidenceScore - other.confidenceScore
     if _is_lower(ground, other):
         return lead > -config.CONFIDENCE_TRAP_GAP
-    similar = abs(ground.estimatedPm25 - other.estimatedPm25) < config.PM25_MEANINGFUL_DELTA
+    similar = not _is_lower(ground, other) and not _is_lower(other, ground)
     return similar and lead >= config.CONFIDENCE_TIEBREAK_GAP
 
 
@@ -53,6 +53,9 @@ def compare_grounds(grounds: Sequence[GroundEvaluation]) -> ComparisonResult:
 
     ``winnerGroundId`` can be set together with ``CAUTION``: one ground is better
     supported, but its air is Poor or worse, or its stations disagree.
+
+    ``MORE_FAVOURABLE`` is only returned after a real comparison. A single ground
+    with usable data gets ``CAUTION``; its own verdict stays on its evaluation.
     """
     if not grounds:
         raise ValueError("At least one ground is required.")
@@ -73,7 +76,7 @@ def compare_grounds(grounds: Sequence[GroundEvaluation]) -> ComparisonResult:
         )
     if len(grounds) == 1:
         return _result(
-            usable[0].verdict,
+            VerdictCode.CAUTION,
             f"Only {usable[0].groundId} was selected, so there is nothing to compare it with.",
             disclosures,
         )

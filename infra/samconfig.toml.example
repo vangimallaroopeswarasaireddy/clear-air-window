@@ -19,6 +19,8 @@ s3_prefix = "clear-air-window"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
 disable_rollback = false
-# For Amplify CORS update (Gate M2-4), pass comma-separated origins without spaces:
-# AllowedOrigins=\"http://localhost:5173,https://<branch>.<app-id>.amplifyapp.com\"
-parameter_overrides = "AllowedOrigins=\"http://localhost:5173\" IngestScheduleExpression=\"rate(5 minutes)\" TableName=\"ClearAirTable\" OpenAqApiKeyParamName=\"/clear-air/openaq-api-key\" AdminApiKeyParamName=\"/clear-air/admin-api-key\""
+# Amplify Gen 3 uses .amplify.app (NOT classic .amplifyapp.com).
+# Include both localhost and the exact Amplify origin (comma-separated, no spaces), e.g.:
+# AllowedOrigins="http://localhost:5173,https://clear-air-window-axt9ih.amplify.app"
+# On Windows cmd.exe, wrap values containing spaces (like rate(5 minutes)) in single quotes inside outer double quotes when passing --parameter-overrides.
+parameter_overrides = "AllowedOrigins=\"http://localhost:5173,https://<app-domain>.amplify.app\" IngestScheduleExpression=\"rate(5 minutes)\" TableName=\"ClearAirTable\" OpenAqApiKeyParamName=\"/clear-air/openaq-api-key\" AdminApiKeyParamName=\"/clear-air/admin-api-key\""

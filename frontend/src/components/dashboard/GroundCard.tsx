@@ -46,7 +46,10 @@ export function GroundCard({
         {/* Card Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-display truncate text-base font-bold text-ink-900">
+            <h2
+              title={ground.name}
+              className="font-display truncate text-base font-bold text-ink-900"
+            >
               {ground.name}
             </h2>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-500">
@@ -63,7 +66,10 @@ export function GroundCard({
               score={snapshot.confidenceScore}
             />
           ) : (
-            <ConfidenceBadge band="INSUFFICIENT" />
+            <div className="flex flex-col items-end gap-1">
+              <ConfidenceBadge band="INSUFFICIENT" />
+              <SourceTypeBadge sourceType="unavailable" />
+            </div>
           )}
         </div>
 
@@ -145,7 +151,12 @@ export function GroundCard({
               />
               Top 2-Hour Forecast Window
             </span>
-            <SourceTypeBadge sourceType="model_forecast" />
+            <SourceTypeBadge
+              sourceType={
+                windowsEntry?.data?.sourceType ??
+                (windowsEntry?.loading ? "model_forecast" : "unavailable")
+              }
+            />
           </div>
 
           {windowsEntry?.loading ? (

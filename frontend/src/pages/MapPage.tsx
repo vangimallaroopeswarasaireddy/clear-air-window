@@ -52,6 +52,8 @@ export function MapPage() {
         setInvalidGroundNotice(
           `Ground "${selectedGroundId}" was not found. Showing ${first.name} instead.`,
         );
+      } else {
+        setInvalidGroundNotice(null);
       }
       const next = new URLSearchParams(searchParams);
       next.set("groundId", first.groundId);
@@ -83,7 +85,10 @@ export function MapPage() {
     },
   );
 
-  const stations = stationsQuery.data?.stations ?? [];
+  const stations =
+    !stationsQuery.loading && stationsQuery.data?.groundId === selectedGroundId
+      ? stationsQuery.data.stations
+      : [];
 
   return (
     <div className="space-y-6">
@@ -280,12 +285,12 @@ export function MapPage() {
                   <table className="min-w-full divide-y divide-stone-border text-left text-xs">
                     <thead className="bg-surface-muted/70 font-semibold uppercase tracking-wide text-ink-600">
                       <tr>
-                        <th className="px-3 py-2.5">Station</th>
-                        <th className="px-3 py-2.5">Type</th>
-                        <th className="px-3 py-2.5">Distance</th>
-                        <th className="px-3 py-2.5">PM2.5</th>
-                        <th className="px-3 py-2.5">Freshness</th>
-                        <th className="px-3 py-2.5">Observed / Ingested</th>
+                        <th scope="col" className="px-3 py-2.5">Station</th>
+                        <th scope="col" className="px-3 py-2.5">Type</th>
+                        <th scope="col" className="px-3 py-2.5">Distance</th>
+                        <th scope="col" className="px-3 py-2.5">PM2.5</th>
+                        <th scope="col" className="px-3 py-2.5">Freshness</th>
+                        <th scope="col" className="px-3 py-2.5">Observed / Ingested</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">

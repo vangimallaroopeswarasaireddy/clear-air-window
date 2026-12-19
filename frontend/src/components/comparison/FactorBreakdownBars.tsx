@@ -67,7 +67,14 @@ export function FactorBreakdownBars({
                 {factor.value.toFixed(1)} / {factor.max}
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+            <div
+              role="progressbar"
+              aria-label={factor.label}
+              aria-valuemin={0}
+              aria-valuemax={factor.max}
+              aria-valuenow={Number(factor.value.toFixed(1))}
+              className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
+            >
               <div
                 className={`h-full rounded-full transition-all ${factor.barClass}`}
                 style={{ width: `${pct}%` }}
@@ -91,7 +98,14 @@ export function FactorBreakdownBars({
             {breakdown.disagreementPenalty.toFixed(1)} / -15
           </span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+        <div
+          role="progressbar"
+          aria-label="Disagreement penalty magnitude"
+          aria-valuemin={0}
+          aria-valuemax={15}
+          aria-valuenow={Number(penaltyAbs.toFixed(1))}
+          className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
+        >
           <div
             className="h-full rounded-full bg-rose-600 transition-all"
             style={{ width: `${penaltyPct}%` }}

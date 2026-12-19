@@ -66,8 +66,8 @@ export function RecommendationPage() {
     [groundsQuery.data],
   );
 
-  const rawSelectedIds = useMemo(
-    () => parseCsvIds(searchParams.get("groundIds")).slice(0, 4),
+  const rawAllIds = useMemo(
+    () => parseCsvIds(searchParams.get("groundIds")),
     [searchParams],
   );
   const [invalidIdsNotice, setInvalidIdsNotice] = useState<string | null>(null);
@@ -77,12 +77,18 @@ export function RecommendationPage() {
     [allGrounds],
   );
 
-  const selectedIds = useMemo(() => {
+  // Filter out bogus URL IDs BEFORE slicing to 4.
+  const validSelectedIds = useMemo(() => {
     if (allGrounds.length === 0) {
-      return rawSelectedIds;
+      return rawAllIds;
     }
-    return rawSelectedIds.filter((id) => validGroundIdSet.has(id));
-  }, [allGrounds.length, rawSelectedIds, validGroundIdSet]);
+    return rawAllIds.filter((id) => validGroundIdSet.has(id));
+  }, [allGrounds.length, rawAllIds, validGroundIdSet]);
+
+  const selectedIds = useMemo(
+    () => validSelectedIds.slice(0, 4),
+    [validSelectedIds],
+  );
 
   const rawDurationParam = searchParams.get("durationHrs");
   const durationHrs = useMemo(() => {
@@ -112,29 +118,36 @@ export function RecommendationPage() {
     if (!first) {
       return;
     }
-    const invalidIds = rawSelectedIds.filter((id) => !validGroundIdSet.has(id));
+    const invalidIds = rawAllIds.filter((id) => !validGroundIdSet.has(id));
+    const truncatedIds = validSelectedIds.slice(4);
     const hasInvalidDuration =
       rawDurationParam !== null && String(durationHrs) !== rawDurationParam;
     const hasInvalidAge =
       rawAgeOffsetParam !== null &&
       (ageOffsetMins === 0 || String(ageOffsetMins) !== rawAgeOffsetParam);
 
+    const notices: string[] = [];
     if (invalidIds.length > 0) {
-      setInvalidIdsNotice(
-        `Unrecognized ground ID(s) ignored: ${invalidIds.join(", ")}.`,
+      notices.push(`Unrecognized ground ID(s) ignored: ${invalidIds.join(", ")}.`);
+    }
+    if (truncatedIds.length > 0) {
+      notices.push(
+        `Maximum 4 grounds evaluated at once; ignored: ${truncatedIds.join(", ")}.`,
       );
     }
+    setInvalidIdsNotice(notices.length > 0 ? notices.join(" ") : null);
 
     if (
       selectedIds.length === 0 ||
       invalidIds.length > 0 ||
+      truncatedIds.length > 0 ||
       hasInvalidDuration ||
       hasInvalidAge
     ) {
       const next = new URLSearchParams(searchParams);
       if (selectedIds.length === 0) {
         next.set("groundIds", first.groundId);
-      } else if (invalidIds.length > 0) {
+      } else if (invalidIds.length > 0 || truncatedIds.length > 0) {
         next.set("groundIds", selectedIds.join(","));
       }
       if (hasInvalidDuration) {
@@ -151,7 +164,8 @@ export function RecommendationPage() {
     }
   }, [
     allGrounds,
-    rawSelectedIds,
+    rawAllIds,
+    validSelectedIds,
     selectedIds,
     validGroundIdSet,
     rawDurationParam,
@@ -231,7 +245,9 @@ export function RecommendationPage() {
   );
 
   const primaryGroundId =
-    recQuery.data?.winnerGroundId ?? selectedIds[0] ?? "";
+    (!recQuery.loading ? recQuery.data?.winnerGroundId : null) ??
+    selectedIds[0] ??
+    "";
 
   const windowsQuery = useApiResource(
     (signal, { forceRefresh }) =>
@@ -253,7 +269,36 @@ export function RecommendationPage() {
     },
   );
 
-  const topSlot = windowsQuery.data?.rankedSlots?.[0] ?? null;
+  const windowsReady =
+    !windowsQuery.loading &&
+    windowsQuery.data?.groundId === primaryGroundId &&
+    windowsQuery.data?.slotLengthHrs === durationHrs;
+  const activeWindows = windowsReady ? windowsQuery.data : null;
+  const topSlot = activeWindows?.rankedSlots?.[0] ?? null;
+
+  const backToCompareHref = useMemo(() => {
+    const qs = new URLSearchParams();
+    if (selectedIds.length > 0) {
+      qs.set("groundIds", selectedIds.join(","));
+    }
+    if (ageOffsetMins > 0) {
+      qs.set("ageOffsetMins", String(ageOffsetMins));
+    }
+    if (staleStationIds.length > 0) {
+      qs.set("staleStationIds", staleStationIds.join(","));
+    }
+    return `/compare?${qs.toString()}`;
+  }, [selectedIds, ageOffsetMins, staleStationIds]);
+
+  const localSimFallback =
+    ageOffsetMins > 0 || staleStationIds.length > 0
+      ? {
+          simulationActive: true,
+          ageOffsetMins,
+          staleStationIds,
+          bannerText: "SIMULATION ACTIVE — STORED DATA UNCHANGED",
+        }
+      : null;
 
   const stationNameMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -276,11 +321,7 @@ export function RecommendationPage() {
         actions={
           <>
             {selectedIds.length >= 2 && (
-              <ButtonLink
-                to={`/compare?groundIds=${encodeURIComponent(selectedKey)}`}
-                variant="primary"
-                size="sm"
-              >
+              <ButtonLink to={backToCompareHref} variant="primary" size="sm">
                 <GitCompare className="h-4 w-4" aria-hidden="true" />
                 <span>Back to Comparison</span>
               </ButtonLink>
@@ -302,7 +343,7 @@ export function RecommendationPage() {
       />
 
       <SimulationBanner
-        simulation={recQuery.data?.simulation}
+        simulation={recQuery.data?.simulation ?? localSimFallback}
         stationNameMap={stationNameMap}
         onReset={() => updateParams({ clearSimulation: true })}
       />
@@ -404,7 +445,12 @@ export function RecommendationPage() {
           )}
 
           {recQuery.data && (
-            <>
+            <div
+              aria-busy={recQuery.loading}
+              className={`space-y-6 transition-opacity duration-150 ${
+                recQuery.loading ? "opacity-60" : "opacity-100"
+              }`}
+            >
               <VerdictSummaryCard
                 recommendation={recQuery.data}
                 recommendedSlot={topSlot}
@@ -508,7 +554,7 @@ export function RecommendationPage() {
               </div>
 
               {/* Ranked Forecast Practice Slots (Open-Meteo CAMS ~45 km) */}
-              {windowsQuery.data && (
+              {activeWindows && (
                 <section className="space-y-3 rounded-xl border border-stone-border bg-surface p-5 shadow-[0_1px_2px_rgba(20,58,47,0.04)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -520,20 +566,20 @@ export function RecommendationPage() {
                         Ranked {durationHrs}-Hour Forecast Practice Windows
                       </h2>
                     </div>
-                    <SourceTypeBadge sourceType="model_forecast" />
+                    <SourceTypeBadge sourceType={activeWindows.sourceType} />
                   </div>
                   <p className="text-xs text-ink-600">
-                    {windowsQuery.data.modelNotice}
+                    {activeWindows.modelNotice}
                   </p>
 
-                  {windowsQuery.data.rankedSlots.length === 0 ? (
+                  {activeWindows.rankedSlots.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-stone-strong bg-canvas/75 p-4 text-xs text-ink-600">
                       No ranked CAMS forecast slots are available yet for this
                       ground.
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                      {windowsQuery.data.rankedSlots.slice(0, 3).map((slot) => (
+                      {activeWindows.rankedSlots.slice(0, 3).map((slot) => (
                         <div
                           key={`${slot.rank}-${slot.slotStartUtc}`}
                           className="space-y-2 rounded-lg border border-stone-border bg-canvas/75 p-3.5 text-xs"
@@ -572,9 +618,9 @@ export function RecommendationPage() {
               {/* Full Recommendation Audit Trail */}
               <AuditTrailPanel
                 recommendation={recQuery.data}
-                modelNotice={windowsQuery.data?.modelNotice}
+                modelNotice={activeWindows?.modelNotice}
               />
-            </>
+            </div>
           )}
         </>
       )}

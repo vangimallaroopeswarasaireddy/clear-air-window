@@ -15,6 +15,7 @@ interface GroundCrudPanelProps {
   includeInactive: boolean;
   onToggleIncludeInactive: (next: boolean) => void;
   onMutated: () => void;
+  onAuthRejected?: (message: string) => void;
 }
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -45,6 +46,7 @@ export function GroundCrudPanel({
   includeInactive,
   onToggleIncludeInactive,
   onMutated,
+  onAuthRejected,
 }: GroundCrudPanelProps) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -85,17 +87,28 @@ export function GroundCrudPanel({
     const lon = Number(form.lon);
     const maxRadiusKm = Number(form.maxRadiusKm);
 
-    if (name.length < 2 || city.length < 2) {
+    if (name.length < 2 || name.length > 120 || city.length < 2 || city.length > 64) {
       setFeedback({
         kind: "error",
-        text: "Ground name and city must each be at least 2 characters.",
+        text: "Ground name (2-120 chars) and city (2-64 chars) are required.",
       });
       return;
     }
-    if (!editingId && slug && !SLUG_PATTERN.test(slug)) {
+    if (surface.length < 2 || surface.length > 32) {
       setFeedback({
         kind: "error",
-        text: "Optional Ground ID must be lowercase URL-safe (letters, digits, hyphens).",
+        text: "Surface must be between 2 and 32 characters.",
+      });
+      return;
+    }
+    if (
+      !editingId &&
+      slug &&
+      (slug.length < 2 || slug.length > 64 || !SLUG_PATTERN.test(slug))
+    ) {
+      setFeedback({
+        kind: "error",
+        text: "Optional Ground ID must be 2-64 lowercase URL-safe characters (letters, digits, hyphens).",
       });
       return;
     }
@@ -153,10 +166,12 @@ export function GroundCrudPanel({
       onMutated();
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setFeedback({
-          kind: "error",
-          text: `${err.message} [${err.code}${err.requestId ? ` · req ${err.requestId}` : ""}]`,
-        });
+        const msg = `${err.message} [${err.code}${err.requestId ? ` · req ${err.requestId}` : ""}]`;
+        if ((err.status === 401 || err.status === 403) && onAuthRejected) {
+          onAuthRejected(msg);
+          return;
+        }
+        setFeedback({ kind: "error", text: msg });
       } else {
         setFeedback({
           kind: "error",
@@ -169,6 +184,13 @@ export function GroundCrudPanel({
   };
 
   const handleSoftDelete = async (ground: GroundItem) => {
+    if (
+      !window.confirm(
+        `Deactivate "${ground.name}" (${ground.groundId})? It will be hidden from public views until reactivated.`,
+      )
+    ) {
+      return;
+    }
     setFeedback(null);
     setSubmitting(true);
     try {
@@ -180,10 +202,12 @@ export function GroundCrudPanel({
       onMutated();
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setFeedback({
-          kind: "error",
-          text: `${err.message} [${err.code}]`,
-        });
+        const msg = `${err.message} [${err.code}${err.requestId ? ` · req ${err.requestId}` : ""}]`;
+        if ((err.status === 401 || err.status === 403) && onAuthRejected) {
+          onAuthRejected(msg);
+          return;
+        }
+        setFeedback({ kind: "error", text: msg });
       } else {
         setFeedback({
           kind: "error",
@@ -260,6 +284,8 @@ export function GroundCrudPanel({
             <input
               type="text"
               required
+              minLength={2}
+              maxLength={120}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="e.g., Main Cricket Oval"
@@ -272,6 +298,8 @@ export function GroundCrudPanel({
             <input
               type="text"
               required
+              minLength={2}
+              maxLength={64}
               value={form.city}
               onChange={(e) => setForm({ ...form, city: e.target.value })}
               placeholder="e.g., Chennai"
@@ -286,6 +314,8 @@ export function GroundCrudPanel({
             <input
               type="text"
               disabled={Boolean(editingId)}
+              minLength={2}
+              maxLength={64}
               value={form.groundId}
               onChange={(e) => setForm({ ...form, groundId: e.target.value })}
               placeholder="auto-generated if blank"
@@ -328,6 +358,8 @@ export function GroundCrudPanel({
               <span className="font-semibold text-ink-700">Surface</span>
               <input
                 type="text"
+                minLength={2}
+                maxLength={32}
                 value={form.surface}
                 onChange={(e) => setForm({ ...form, surface: e.target.value })}
                 className="w-full rounded-lg border border-stone-strong bg-surface px-2.5 py-1.5 text-ink-900 focus:border-forest-700 focus:outline-none"
@@ -338,7 +370,7 @@ export function GroundCrudPanel({
               <span className="font-semibold text-ink-700">Radius (km)</span>
               <input
                 type="number"
-                min={1}
+                min={0.1}
                 max={50}
                 step="any"
                 value={form.maxRadiusKm}
@@ -368,12 +400,12 @@ export function GroundCrudPanel({
         <table className="min-w-full divide-y divide-stone-border text-left text-xs">
           <thead className="bg-canvas font-semibold uppercase tracking-wide text-ink-500">
             <tr>
-              <th className="px-3.5 py-2.5">Ground</th>
-              <th className="px-3.5 py-2.5">City</th>
-              <th className="px-3.5 py-2.5">Coordinates</th>
-              <th className="px-3.5 py-2.5">Surface / Radius</th>
-              <th className="px-3.5 py-2.5">Status</th>
-              <th className="px-3.5 py-2.5 text-right">Actions</th>
+              <th scope="col" className="px-3.5 py-2.5">Ground</th>
+              <th scope="col" className="px-3.5 py-2.5">City</th>
+              <th scope="col" className="px-3.5 py-2.5">Coordinates</th>
+              <th scope="col" className="px-3.5 py-2.5">Surface / Radius</th>
+              <th scope="col" className="px-3.5 py-2.5">Status</th>
+              <th scope="col" className="px-3.5 py-2.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-border/70 bg-surface text-ink-700">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { getAdminIngestionStatus, getHealth } from "../lib/api";
 import { useAdminSession } from "../hooks/useAdminSession";
@@ -22,6 +22,7 @@ import { GroundCrudPanel } from "../components/admin/GroundCrudPanel";
 export function AdminPage() {
   const session = useAdminSession();
   const [includeInactive, setIncludeInactive] = useState(false);
+  const [rejectedMessage, setRejectedMessage] = useState<string | null>(null);
 
   const healthQuery = useApiResource(
     (signal) => getHealth(signal, { cacheTtlMs: 0, forceRefresh: true }),
@@ -44,28 +45,54 @@ export function AdminPage() {
         ingestionQuery.error.status === 403),
   );
 
-  // Never keep a rejected key persisted in tab sessionStorage
+  const handleUnlock = useCallback(
+    (key: string, rememberInTab: boolean) => {
+      setRejectedMessage(null);
+      session.setSessionKey(key, rememberInTab);
+    },
+    [session],
+  );
+
+  const handleClear = useCallback(() => {
+    setRejectedMessage(null);
+    session.clearSessionKey();
+  }, [session]);
+
+  const handleMutationAuthRejected = useCallback(
+    (message: string) => {
+      setRejectedMessage(message);
+      session.clearSessionKey();
+    },
+    [session],
+  );
+
+  // Never keep a rejected key persisted in React state or tab sessionStorage.
   useEffect(() => {
-    if (isAuthRejected && session.rememberInTab) {
-      try {
-        window.sessionStorage.removeItem("caw_admin_session_key");
-      } catch {
-        // Ignore storage restrictions
-      }
+    if (isAuthRejected) {
+      setRejectedMessage(
+        `${ingestionQuery.error?.message ?? "Invalid X-Admin-Key."} [${ingestionQuery.error?.code ?? "UNAUTHORIZED"}]`,
+      );
+      session.clearSessionKey();
     }
-  }, [isAuthRejected, session.rememberInTab]);
+  }, [isAuthRejected, ingestionQuery.error, session]);
+
   const isAuthVerified = Boolean(
     session.isSignedIn && ingestionQuery.data && !isAuthRejected,
   );
-  const authStatus: AdminAuthStatus = !session.isSignedIn
-    ? "locked"
-    : isAuthRejected
-      ? "rejected"
+  const hasNonAuthError = Boolean(
+    session.isSignedIn && ingestionQuery.error && !isAuthRejected,
+  );
+  const authStatus: AdminAuthStatus = rejectedMessage
+    ? "rejected"
+    : !session.isSignedIn
+      ? "locked"
       : isAuthVerified
         ? "verified"
-        : ingestionQuery.loading
-          ? "checking"
-          : "locked";
+        : hasNonAuthError
+          ? "error"
+          : ingestionQuery.loading
+            ? "checking"
+            : "locked";
 
   const handleRefreshAll = () => {
     healthQuery.refetch();
@@ -111,25 +138,21 @@ export function AdminPage() {
       <AdminAuthBar
         authStatus={authStatus}
         rememberInTab={session.rememberInTab}
-        rejectionMessage={
-          isAuthRejected
-            ? `${ingestionQuery.error?.message ?? "Invalid X-Admin-Key."} [${ingestionQuery.error?.code ?? "UNAUTHORIZED"}]`
-            : null
-        }
-        onUnlock={session.setSessionKey}
-        onClear={session.clearSessionKey}
+        rejectionMessage={rejectedMessage}
+        onUnlock={handleUnlock}
+        onClear={handleClear}
       />
 
       {/* Protected Operations Sections */}
-      {!session.isSignedIn ? (
-        <EmptyStateCard
-          title="Protected operations locked"
-          description="Enter your X-Admin-Key above to view ingestion run logs (/v1/admin/ingestion-status) and create, edit, or deactivate campus grounds (/v1/grounds). No credentials are stored in this repository."
-        />
-      ) : isAuthRejected ? (
+      {rejectedMessage ? (
         <EmptyStateCard
           title="Protected operations remain locked"
           description="The provided X-Admin-Key was rejected by the backend API (HTTP 401/403). Enter a valid admin key above to unlock ingestion logs and campus ground management."
+        />
+      ) : !session.isSignedIn ? (
+        <EmptyStateCard
+          title="Protected operations locked"
+          description="Enter your X-Admin-Key above to view ingestion run logs (/v1/admin/ingestion-status) and create, edit, or deactivate campus grounds (/v1/grounds). No credentials are stored in this repository."
         />
       ) : ingestionQuery.loading && !ingestionQuery.data ? (
         <LoadingCard message="Verifying X-Admin-Key and loading ingestion status logs..." />
@@ -161,6 +184,7 @@ export function AdminPage() {
               includeInactive={includeInactive}
               onToggleIncludeInactive={setIncludeInactive}
               onMutated={groundsQuery.refetch}
+              onAuthRejected={handleMutationAuthRejected}
             />
           )}
         </div>

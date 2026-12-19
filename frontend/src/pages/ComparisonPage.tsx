@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Compass, Info, Loader2, PlusCircle, RefreshCw } from "lucide-react";
 import { compareGrounds, compareGroundsPath } from "../lib/api";
@@ -44,11 +44,12 @@ export function ComparisonPage() {
     [groundsQuery.data],
   );
 
-  const rawSelectedIds = useMemo(
-    () => parseCsvIds(searchParams.get("groundIds")).slice(0, 4),
+  const rawAllIds = useMemo(
+    () => parseCsvIds(searchParams.get("groundIds")),
     [searchParams],
   );
   const [invalidIdsNotice, setInvalidIdsNotice] = useState<string | null>(null);
+  const seededDefaultsRef = useRef(false);
   const [windowsRefreshKey, setWindowsRefreshKey] = useState<number>(0);
 
   const validGroundIdSet = useMemo(
@@ -56,13 +57,18 @@ export function ComparisonPage() {
     [allGrounds],
   );
 
-  // Filter out bogus URL ground IDs once /v1/grounds loads so counters & API calls stay clean
-  const selectedIds = useMemo(() => {
+  // Filter out bogus URL ground IDs BEFORE slicing to 4 so valid IDs aren't discarded.
+  const validSelectedIds = useMemo(() => {
     if (allGrounds.length === 0) {
-      return rawSelectedIds;
+      return rawAllIds;
     }
-    return rawSelectedIds.filter((id) => validGroundIdSet.has(id));
-  }, [allGrounds.length, rawSelectedIds, validGroundIdSet]);
+    return rawAllIds.filter((id) => validGroundIdSet.has(id));
+  }, [allGrounds.length, rawAllIds, validGroundIdSet]);
+
+  const selectedIds = useMemo(
+    () => validSelectedIds.slice(0, 4),
+    [validSelectedIds],
+  );
 
   const rawAgeOffsetParam = searchParams.get("ageOffsetMins");
   const ageOffsetMins = useMemo(() => {
@@ -83,27 +89,40 @@ export function ComparisonPage() {
       return;
     }
 
-    const invalidIds = rawSelectedIds.filter((id) => !validGroundIdSet.has(id));
+    const invalidIds = rawAllIds.filter((id) => !validGroundIdSet.has(id));
+    const truncatedIds = validSelectedIds.slice(4);
     const hasInvalidAge =
       rawAgeOffsetParam !== null &&
       (ageOffsetMins === 0 || String(ageOffsetMins) !== rawAgeOffsetParam);
 
+    const notices: string[] = [];
     if (invalidIds.length > 0) {
-      setInvalidIdsNotice(
-        `Unrecognized ground ID(s) ignored: ${invalidIds.join(", ")}.`,
+      notices.push(`Unrecognized ground ID(s) ignored: ${invalidIds.join(", ")}.`);
+    }
+    if (truncatedIds.length > 0) {
+      notices.push(
+        `Maximum 4 grounds compared at once; ignored: ${truncatedIds.join(", ")}.`,
       );
     }
+    setInvalidIdsNotice(notices.length > 0 ? notices.join(" ") : null);
+
+    const shouldSeedDefaults =
+      !seededDefaultsRef.current &&
+      rawAllIds.length === 0 &&
+      allGrounds.length >= 2;
+    seededDefaultsRef.current = true;
 
     if (
-      (rawSelectedIds.length === 0 && allGrounds.length >= 2) ||
+      shouldSeedDefaults ||
       invalidIds.length > 0 ||
+      truncatedIds.length > 0 ||
       hasInvalidAge
     ) {
       const next = new URLSearchParams(searchParams);
-      if (rawSelectedIds.length === 0 && allGrounds.length >= 2) {
+      if (shouldSeedDefaults) {
         const defaults = allGrounds.slice(0, Math.min(3, allGrounds.length));
         next.set("groundIds", defaults.map((g) => g.groundId).join(","));
-      } else if (invalidIds.length > 0) {
+      } else if (invalidIds.length > 0 || truncatedIds.length > 0) {
         if (selectedIds.length > 0) {
           next.set("groundIds", selectedIds.join(","));
         } else {
@@ -121,7 +140,8 @@ export function ComparisonPage() {
     }
   }, [
     allGrounds,
-    rawSelectedIds,
+    rawAllIds,
+    validSelectedIds,
     selectedIds,
     validGroundIdSet,
     rawAgeOffsetParam,
@@ -408,7 +428,7 @@ export function ComparisonPage() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <VerdictBadge
-                      verdict={compareQuery.data.verdict}
+                      verdict={compareQuery.data?.verdict}
                       label={compareQuery.data.verdictLabel}
                     />
                     {winnerGroundName && (
@@ -456,6 +476,7 @@ export function ComparisonPage() {
                     isWinner={
                       compareQuery.data?.winnerGroundId === entry.groundId
                     }
+                    verdict={compareQuery.data?.verdict}
                     windowsEntry={windowsMap[entry.groundId]}
                     auditLinkQuery={auditLinkQuery}
                   />

@@ -39,12 +39,26 @@ export class ApiClientError extends Error {
   }
 }
 
+export const REQUEST_TIMEOUT_MS = 15000;
+
 export function getApiBaseUrl(): string {
-  const raw = import.meta.env.VITE_API_BASE_URL;
+  const raw = import.meta.env?.VITE_API_BASE_URL;
   if (typeof raw !== "string") {
     return "";
   }
-  return raw.trim().replace(/\/+$/, "");
+  const trimmed = raw.trim().replace(/\/+$/, "").replace(/\/v1$/i, "");
+  if (!trimmed) {
+    return "";
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return "";
+    }
+  } catch {
+    return "";
+  }
+  return trimmed;
 }
 
 export function isApiConfigured(): boolean {
@@ -135,28 +149,59 @@ async function performFetch<T>(
     headers["X-Admin-Key"] = options.adminKey.trim();
   }
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  const forwardAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) {
+      clearTimeout(timeoutId);
+      throw new DOMException("Aborted", "AbortError");
+    }
+    options.signal.addEventListener("abort", forwardAbort, { once: true });
+  }
+
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       method: options.method ?? "GET",
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      signal: options.signal,
+      signal: controller.signal,
     });
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
+    if (
+      !timedOut &&
+      (err instanceof DOMException || err instanceof Error) &&
+      err.name === "AbortError"
+    ) {
       throw err;
+    }
+    if (timedOut) {
+      throw new ApiClientError(
+        `Request to ${baseUrl}${path} timed out after ${REQUEST_TIMEOUT_MS / 1000}s.`,
+        { status: 0, code: "TIMEOUT" },
+      );
     }
     throw new ApiClientError(
       `Unable to reach the Clear Air Window API at ${baseUrl}. Confirm the backend server is running and CORS allows this origin.`,
       { status: 0, code: "NETWORK_ERROR" },
     );
+  } finally {
+    clearTimeout(timeoutId);
+    if (options.signal) {
+      options.signal.removeEventListener("abort", forwardAbort);
+    }
   }
 
   const requestIdHeader = response.headers.get("X-Request-Id");
   let payload: unknown = null;
-  const contentType = response.headers.get("Content-Type") ?? "";
-  if (contentType.includes("application/json")) {
+  const contentType = (response.headers.get("Content-Type") ?? "").toLowerCase();
+  if (contentType.includes("application/json") || contentType.includes("+json")) {
     try {
       payload = await response.json();
     } catch {

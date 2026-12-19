@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   Eye,
@@ -10,7 +10,12 @@ import {
 } from "lucide-react";
 import { Button } from "../common/Button";
 
-export type AdminAuthStatus = "locked" | "checking" | "verified" | "rejected";
+export type AdminAuthStatus =
+  | "locked"
+  | "checking"
+  | "verified"
+  | "rejected"
+  | "error";
 
 interface AdminAuthBarProps {
   authStatus: AdminAuthStatus;
@@ -30,6 +35,10 @@ export function AdminAuthBar({
   const [draftKey, setDraftKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [remember, setRemember] = useState(rememberInTab);
+
+  useEffect(() => {
+    setRemember(rememberInTab);
+  }, [rememberInTab]);
 
   const showUnlockForm = authStatus === "locked" || authStatus === "rejected";
 
@@ -95,6 +104,19 @@ export function AdminAuthBar({
           </div>
         )}
 
+        {authStatus === "error" && (
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+              Verification Failed
+            </span>
+            <Button variant="secondary" size="sm" onClick={onClear}>
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Clear Key</span>
+            </Button>
+          </div>
+        )}
+
         {authStatus === "rejected" && (
           <div className="flex flex-wrap items-center gap-2 self-start">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">
@@ -145,6 +167,7 @@ export function AdminAuthBar({
                 type="button"
                 onClick={() => setShowKey((prev) => !prev)}
                 aria-label={showKey ? "Hide admin key" : "Show admin key"}
+                aria-pressed={showKey}
                 className="absolute inset-y-0 right-0 flex items-center px-2.5 text-ink-500 hover:text-ink-900"
               >
                 {showKey ? (

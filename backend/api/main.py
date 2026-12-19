@@ -8,6 +8,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, FastAPI, Path, Query, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -51,8 +52,11 @@ GroundIdPath = Annotated[
     Path(min_length=2, max_length=64, pattern=GROUND_ID_PATTERN),
 ]
 RepoDep = Annotated[AirQualityRepository, Depends(get_repository)]
-_SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-_GROUND_ID_RE = re.compile(GROUND_ID_PATTERN)
+_SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}\Z")
+_GROUND_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+_STATION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
+MAX_STALE_STATION_IDS = 20
+MAX_STALE_STATION_QUERY_LEN = 512
 
 _HTTP_STATUS_CODES: dict[int, str] = {
     400: "BAD_REQUEST",
@@ -63,6 +67,7 @@ _HTTP_STATUS_CODES: dict[int, str] = {
     409: "CONFLICT",
     422: "VALIDATION_ERROR",
     429: "RATE_LIMITED",
+    500: "INTERNAL_ERROR",
     503: "SERVICE_UNAVAILABLE",
 }
 
@@ -109,6 +114,33 @@ def _parse_csv_ids(raw: str | None) -> list[str]:
     return items
 
 
+def _parse_stale_station_ids(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    if len(raw) > MAX_STALE_STATION_QUERY_LEN:
+        raise APIError(
+            status_code=422,
+            code="VALIDATION_ERROR",
+            message=f"staleStationIds exceeds maximum length ({MAX_STALE_STATION_QUERY_LEN}).",
+        )
+    ids = _parse_csv_ids(raw)
+    if len(ids) > MAX_STALE_STATION_IDS:
+        raise APIError(
+            status_code=422,
+            code="VALIDATION_ERROR",
+            message=f"staleStationIds allows at most {MAX_STALE_STATION_IDS} station IDs.",
+        )
+    invalid = [sid for sid in ids if not _STATION_ID_RE.match(sid)]
+    if invalid:
+        sample = ", ".join(sid[:24] for sid in invalid[:5])
+        raise APIError(
+            status_code=422,
+            code="VALIDATION_ERROR",
+            message=f"Invalid station ID format: {sample}.",
+        )
+    return ids
+
+
 def _parse_ground_ids(raw: str, min_items: int, max_items: int) -> list[str]:
     ids = _parse_csv_ids(raw)
     if len(ids) < min_items or len(ids) > max_items:
@@ -120,14 +152,30 @@ def _parse_ground_ids(raw: str, min_items: int, max_items: int) -> list[str]:
                 f"unique ground IDs (got {len(ids)})."
             ),
         )
-    invalid = [gid for gid in ids if not _GROUND_ID_RE.match(gid)]
+    invalid = [
+        gid
+        for gid in ids
+        if not (2 <= len(gid) <= 64 and _GROUND_ID_RE.match(gid))
+    ]
     if invalid:
+        sample = ", ".join(gid[:40] for gid in invalid[:5])
         raise APIError(
             status_code=422,
             code="VALIDATION_ERROR",
-            message=f"Invalid ground ID format: {', '.join(invalid)}.",
+            message=f"Invalid ground ID format: {sample}.",
         )
     return ids
+
+
+def _cors_headers_for_error(request: Request) -> dict[str, str]:
+    origin = request.headers.get("origin", "").strip().rstrip("/")
+    if origin and origin in get_allowed_origins():
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Expose-Headers": "X-Request-Id",
+            "Vary": "Origin",
+        }
+    return {}
 
 
 def create_app() -> FastAPI:
@@ -144,6 +192,7 @@ def create_app() -> FastAPI:
             401: {"model": ErrorResponse},
             403: {"model": ErrorResponse},
             404: {"model": ErrorResponse},
+            409: {"model": ErrorResponse},
             422: {"model": ErrorResponse},
             500: {"model": ErrorResponse},
             503: {"model": ErrorResponse},
@@ -209,19 +258,41 @@ def create_app() -> FastAPI:
             request_id=_get_request_id(request),
         )
 
+    @application.exception_handler(BotoCoreError)
+    @application.exception_handler(ClientError)
+    async def database_exception_handler(
+        request: Request,
+        exc: Exception,
+    ) -> JSONResponse:
+        req_id = _get_request_id(request)
+        logger.error("Storage error for requestId=%s: %s", req_id, type(exc).__name__)
+        resp = _error_response(
+            status_code=503,
+            code="DATABASE_UNAVAILABLE",
+            message="The backing data store is temporarily unavailable.",
+            request_id=req_id,
+        )
+        for header_name, header_val in _cors_headers_for_error(request).items():
+            resp.headers[header_name] = header_val
+        return resp
+
     @application.exception_handler(Exception)
     async def unhandled_exception_handler(
         request: Request,
         exc: Exception,
     ) -> JSONResponse:
         req_id = _get_request_id(request)
-        logger.exception("Unhandled error for requestId=%s: %s", req_id, type(exc).__name__)
-        return _error_response(
+        # Never attach raw exception message/traceback to logs (may contain secrets).
+        logger.error("Unhandled error for requestId=%s: %s", req_id, type(exc).__name__)
+        resp = _error_response(
             status_code=500,
             code="INTERNAL_ERROR",
             message="An unexpected internal error occurred.",
             request_id=req_id,
         )
+        for header_name, header_val in _cors_headers_for_error(request).items():
+            resp.headers[header_name] = header_val
+        return resp
 
     @application.get(
         "/v1/health",
@@ -291,7 +362,7 @@ def create_app() -> FastAPI:
         response_model=GroundMutationResponse,
         status_code=status.HTTP_201_CREATED,
         tags=["Grounds", "Admin"],
-        summary="Create a cricket ground and bind nearby monitoring stations",
+        summary="Create a cricket ground (stations bound during scheduled ingestion)",
         dependencies=[Depends(require_admin_key)],
     )
     def create_ground(
@@ -304,7 +375,7 @@ def create_app() -> FastAPI:
         "/v1/grounds/{ground_id}",
         response_model=GroundMutationResponse,
         tags=["Grounds", "Admin"],
-        summary="Update ground metadata or coordinates and re-bind station links",
+        summary="Update ground metadata or coordinates (stations refreshed on ingestion)",
         dependencies=[Depends(require_admin_key)],
     )
     def update_ground(
@@ -379,7 +450,7 @@ def create_app() -> FastAPI:
     ) -> LatestObservationResponse:
         result = repo.get_latest_observation(
             ground_id=ground_id,
-            stale_station_ids=_parse_csv_ids(staleStationIds),
+            stale_station_ids=_parse_stale_station_ids(staleStationIds),
             age_offset_mins=ageOffsetMins,
         )
         if result is None:
@@ -449,7 +520,7 @@ def create_app() -> FastAPI:
     ) -> ConfidenceDetailResponse:
         result = repo.get_confidence_detail(
             ground_id=ground_id,
-            stale_station_ids=_parse_csv_ids(staleStationIds),
+            stale_station_ids=_parse_stale_station_ids(staleStationIds),
             age_offset_mins=ageOffsetMins,
         )
         if result is None:
@@ -475,7 +546,7 @@ def create_app() -> FastAPI:
         parsed_ids = _parse_ground_ids(groundIds, min_items=2, max_items=4)
         return repo.compare_grounds(
             ground_ids=parsed_ids,
-            stale_station_ids=_parse_csv_ids(staleStationIds),
+            stale_station_ids=_parse_stale_station_ids(staleStationIds),
             age_offset_mins=ageOffsetMins,
         )
 
@@ -496,15 +567,22 @@ def create_app() -> FastAPI:
         parsed_ids = _parse_ground_ids(groundIds, min_items=1, max_items=4)
         normalized_start: datetime | None = windowStartUtc
         if normalized_start is not None:
-            if normalized_start.tzinfo is None:
-                normalized_start = normalized_start.replace(tzinfo=UTC)
-            else:
-                normalized_start = normalized_start.astimezone(UTC)
+            try:
+                if normalized_start.tzinfo is None:
+                    normalized_start = normalized_start.replace(tzinfo=UTC)
+                else:
+                    normalized_start = normalized_start.astimezone(UTC)
+            except OverflowError as exc:
+                raise APIError(
+                    status_code=422,
+                    code="VALIDATION_ERROR",
+                    message="windowStartUtc is out of supported UTC timestamp range.",
+                ) from exc
         return repo.get_recommendations(
             ground_ids=parsed_ids,
             window_start_utc=normalized_start,
             duration_hrs=durationHrs,
-            stale_station_ids=_parse_csv_ids(staleStationIds),
+            stale_station_ids=_parse_stale_station_ids(staleStationIds),
             age_offset_mins=ageOffsetMins,
         )
 

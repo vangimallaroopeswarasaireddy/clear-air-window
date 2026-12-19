@@ -1,0 +1,10 @@
+# Exclude non-runtime files from CodeUri: ../backend deployments.
+# Keep backend/api/ because backend/adapters/dynamodb_repo.py imports its schemas.
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+scripts/
+requirements-dev.txt

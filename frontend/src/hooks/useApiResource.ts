@@ -87,7 +87,10 @@ export function useApiResource<T>(
         if (!active) {
           return;
         }
-        if (err instanceof DOMException && err.name === "AbortError") {
+        if (
+          (err instanceof DOMException || err instanceof Error) &&
+          err.name === "AbortError"
+        ) {
           return;
         }
         setData(null);
