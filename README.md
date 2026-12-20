@@ -1,4 +1,4 @@
-# Clear Air Window
+# Clear Air Window: Confidence-Aware Air Quality Planner
 
 **An AWS-Powered, Confidence-Aware Environmental Intelligence Platform for Outdoor Activity Planning**
 
