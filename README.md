@@ -6,7 +6,7 @@ Built for **Winter Hacks 2026** (Event 03 of the Bharat Builds Tour by WeMakeDev
 
 | Item | Details |
 | :--- | :--- |
-| **Event** | Winter Hacks 2026 — Dec 17 (8:00 AM IST) to Dec 20 (midnight IST) |
+| **Event** | Winter Hacks 2026 |
 | **Repository** | https://github.com/vangimallaroopeswarasaireddy/clear-air-window |
 | **Live Web App** | https://clear-air-window-axt9ih.amplify.app (Dashboard: https://clear-air-window-axt9ih.amplify.app/dashboard) |
 | **API Base URL** | `https://<api-id>.execute-api.ap-southeast-2.amazonaws.com`|
