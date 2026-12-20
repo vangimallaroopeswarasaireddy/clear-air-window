@@ -9,8 +9,8 @@ Built for **Winter Hacks 2026** (Event 03 of the Bharat Builds Tour by WeMakeDev
 | **Event** | Winter Hacks 2026 — Dec 17 (8:00 AM IST) to Dec 20 (midnight IST) |
 | **Repository** | https://github.com/vangimallaroopeswarasaireddy/clear-air-window |
 | **Live Web App** | https://clear-air-window-axt9ih.amplify.app (Dashboard: https://clear-air-window-axt9ih.amplify.app/dashboard) |
-| **API Base URL** | `https://<api-id>.execute-api.ap-southeast-2.amazonaws.com` *(placeholder format — set `VITE_API_BASE_URL` from your deployed SAM `HttpApiUrl` output without trailing `/v1`; `frontend/src/lib/api.ts` appends `/v1/...`)* |
-| **Demo Video (< 3 min)** | Pending YouTube upload (public or unlisted, < 3:00) |
+| **API Base URL** | `https://<api-id>.execute-api.ap-southeast-2.amazonaws.com`|
+| **Demo Video** | https://youtu.be/kA4lgA8k8Lc |
 | **AWS Region** | `ap-southeast-2` (Asia Pacific — Sydney) |
 | **Pilot Metro** | **Chennai & Delhi-NCR (Both)** |
 
